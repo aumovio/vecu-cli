@@ -1,0 +1,55 @@
+bastion:
+  ipv4HostAddress: 192.168.1.100
+  nodePoolName: ubuntu22-arm64
+dependencies:
+  vecuTemplate: 2.10.2
+info:
+  changes:
+  - Update urls for payloads
+  description: vecu test configuration with Linux ECU
+  project: test_config
+  version: 0.0.1
+instanceType: vecu
+networks:
+- gateway: 192.168.1.100
+  name: tap_bridge
+  subnet: 192.168.1.0/24
+partitions:
+- arch: arm64
+  bridges:
+  - create: true
+    ipv4: 192.168.1.195
+    name: br0
+    network: tap_bridge
+    ports:
+    - name: tap0
+  dltEcuId: ECU1
+  env:
+  - name: VECU_IMAGES_SOURCE
+    value: https://eu.artifactory.automotive.cloud/artifactory/heat_hpc_refint_generic_l/snapshots/linux/licoos/2.7/payload.tar.gz
+  - name: VECU_QEMU_TAP
+    value: tap0
+  gid: 1000
+  image: linux
+  ipv4GuestAddress: 192.168.1.95
+  needsNestedVirt: true
+  nodePoolName: ubuntu22-arm64
+  partitionName: licoos
+  partitionType: linux
+  readinessCommand: "#!/bin/sh\nif [ -f /tmp/payload_started ]; then\n  exit 0\nelse\n\
+    \  exit 1\nfi\n"
+  resources:
+    cpu: 2
+    memory: 4
+  sidecar: true
+  startupCommand: "#!/bin/sh      \n/vecu/bin/vecu_setup_device -s \"$VECU_IMAGES_SOURCE\"\
+    \ || exit 1    \n/payload/start_payload.sh\n"
+  storage:
+  - mountPath: /payload
+    name: payload
+    size: 4Gi
+  uid: 1000
+secrets:
+  mountedCredentials:
+  - mountPath: /etc/vecu_project_credentials
+    name: vecu-project-credentials

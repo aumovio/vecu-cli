@@ -1,0 +1,181 @@
+---
+openapi: "3.0.0"
+info:
+  title: "schema-vecu-api"
+  description: "Schema definitions for the VECU API"
+  version: 1.0.0
+components:
+  schemas:
+    ListVECUConfigResponse:
+      title: "ListVECUConfigResponse"
+      description: "Response containing available vECU configurations"
+      type: array
+      items:
+        $ref: "#/components/schemas/VECUConfigListItem"
+    VECUConfigListItem:
+      title: "VECUConfigListItem"
+      description: "List item for a vECU configuration"
+      type: object
+      properties:
+        configName:
+          $ref: "#/components/schemas/ConfigName"
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfigurationVersion"
+    ConfigurationInstance:
+      title: "ConfigurationInstance"
+      description: "A single configuration instance"
+      type: object
+      properties:
+        configName:
+          $ref: "#/components/schemas/ConfigName"
+        version:
+          $ref: "#/components/schemas/ConfigurationVersion"
+        instanceType:
+          $ref: "#/components/schemas/InstanceType"
+        quota:
+          type: integer
+      required:
+        - configName
+        - version
+        - instanceType
+        - quota
+    VECUConfigurationRequestObject:
+      title: "VECUConfigurationRequestObject"
+      description: "Request object for VECU configuration"
+      type: object
+      properties:
+        configType:
+          $ref: "#/components/schemas/ConfigType"
+        configName:
+          $ref: "#/components/schemas/ConfigName"
+        version:
+          $ref: "#/components/schemas/Version"
+        partitionsToStart:
+          type: array
+          items:
+            $ref: "vecu-schema.yaml#/components/schemas/PartitionName"
+      required:
+        - configName
+        - configType
+    VECUCustomConfiguration:
+      title: "VECUCustomConfiguration"
+      description: "Request object for VECU custom configuration"
+      type: object
+      properties:
+        configType:
+          $ref: "#/components/schemas/ConfigType"
+      required:
+        - configType
+      additionalProperties: true
+    Version:
+      title: "Version"
+      description: "The version of the configuration"
+      type: string
+      pattern: '^\d+\.\d+\.\d+$'
+    ConfigurationVersion:
+      title: "ConfigurationVersion"
+      description: "A single configuration version"
+      type: object
+      properties:
+        version:
+          $ref: "#/components/schemas/Version"
+        releaseDate:
+          type: string
+          format: date-time
+        description:
+          type: string
+          maxLength: 1000
+          pattern: "^[a-zA-Z0-9-+_.,:;!?() ]+$"
+        changes:
+          type: array
+          items:
+            type: string
+            maxLength: 1000
+            pattern: "^[a-zA-Z0-9-+_.,:;!?()% ]+$"
+        instanceType:
+          $ref: "#/components/schemas/InstanceType"
+        timeout:
+          $ref: "#/components/schemas/Timeout"
+        partitions:
+          type: array
+          items:
+            $ref: "vecu-schema.yaml#/components/schemas/PartitionName"
+        partitionSpecs:
+          type: object
+          description: "Partition specification keyed by partition name including resources and guest IP."
+          additionalProperties:
+            $ref: "#/components/schemas/PartitionSpec"
+      required:
+        - version
+        - description
+    PartitionSpec:
+      title: "PartitionSpec"
+      description: "Detailed partition spec including resources and optional guest IP"
+      type: object
+      properties:
+        resources:
+          $ref: "vecu-schema.yaml#/components/schemas/PartitionResources"
+        ipv4GuestAddress:
+          $ref: "vecu-schema.yaml#/components/schemas/IPv4Address"
+    ConfigName:
+      title: "ConfigName"
+      description: "Name of the configuration"
+      type: string
+      pattern: "^[a-z0-9-_]+$"
+      maxLength: 60
+    UploadConfigResponse:
+      title: "UploadConfigResponse"
+      description: "Response of uploading a new VECU configuration"
+      type: object
+      properties:
+        message:
+          type: "string"
+        configuration:
+          $ref: "#/components/schemas/ConfigurationInstance"
+      required:
+        - message
+        - configuration
+    DeleteConfigResponse:
+      title: "DeleteCommandResponse"
+      description: "Result of delete command operation for vECUs"
+      type: object
+      properties:
+        configName:
+          $ref: "#/components/schemas/ConfigName"
+        deletedVersions:
+          type: array
+          items:
+            type: object
+            properties:
+              version:
+                $ref: "#/components/schemas/Version"
+              message:
+                type: string
+              statusCode:
+                type: integer
+            required:
+              - message
+              - statusCode
+              - version
+      required:
+        - configName
+        - deletedVersions
+    InstanceType:
+      title: "InstanceType"
+      description: "The type of the instance"
+      type: string
+    ConfigType:
+      title: "configType"
+      description: "The type of the vecu configuration"
+      type: string
+      enum:
+        - released
+        - custom
+    Timeout:
+      title: "Timeout"
+      description: "Timeout in seconds for the configuration"
+      type: integer
+      minimum: 200
+      maximum: 1300

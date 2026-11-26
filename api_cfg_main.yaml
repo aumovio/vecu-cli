@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/HEAD/configuration-schema.json
+package: api
+output: internal/api/main.gen.go
+generate:
+  models: true
+  client: true
+import-mapping:
+  vecu-creator-api.yaml: "-"
+  vecu-schema.yaml: "-"
+  config-schema.yaml: "-"
+  state.yaml: "-"
+  vm-schema.yaml: "-"

@@ -1,0 +1,19 @@
+#!/bin/bash
+
+export PS1="(vecu-tools) \u@\h:\w\$ "
+
+[[ $0 != $BASH_SOURCE ]]  || { echo "This file is supposed to be sourced. Call source $BASH_SOURCE in order to use it."; exit 1; }
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export PATH="$SCRIPT_DIR/bin:$PATH"
+
+export KUBECONFIG="$HOME/.vecu/cache/kubeconfig.yaml"
+
+source <($SCRIPT_DIR/bin/vecu completion bash)
+
+echo ==============================
+echo Vecu Tools Environment activated
+echo ==============================
+echo Tools are ready! Use these commands:
+echo - DevSpace: 'vecu-devspace'
+echo - vECU CLI: 'vecu'

@@ -1,0 +1,526 @@
+---
+openapi: "3.0.0"
+info:
+  title: "schema-vm-api"
+  description: "Schema definitions for the VM/LaunchTemplate API"
+  version: 1.0.0
+components:
+  schemas:
+    ListVMConfigResponse:
+      title: "ListVMConfigResponse"
+      description: "Response containing available VM configurations (AMI, InstanceType, etc.)"
+      type: array
+      items:
+        $ref: "#/components/schemas/VMConfigListItem"
+    VMConfigVersionInfo:
+      title: "VMConfigVersionInfo"
+      description: |
+        Version information for a VM configuration including validation status.
+        Version is user-defined (not auto-increment).
+      type: object
+      properties:
+        version:
+          type: string
+          description: "User-defined version identifier (3-50 characters, alphanumeric with dots, underscores, hyphens)"
+          pattern: '^[a-zA-Z0-9._-]+$'
+          minLength: 3
+          maxLength: 50
+        validationStatus:
+          type: boolean
+          nullable: true
+          description: "Validation status: null (not yet validated), true (valid), false (invalid)"
+          example: null
+      required:
+        - version
+    VMConfigListItem:
+      title: "VMConfigListItem"
+      description: "List item for a VM configuration (AMI, InstanceType, etc.)"
+      type: object
+      properties:
+        configName:
+          $ref: "config-schema.yaml#/components/schemas/ConfigName"
+        imageId:
+          type: string
+        instanceType:
+          type: string
+        tags:
+          type: object
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/VMConfigVersionInfo"
+    VMConfiguration:
+      title: "VMConfiguration"
+      description: "VM Configuration response - contains only externally relevant configuration details."
+      type: object
+      properties:
+        imageId:
+          type: string
+          description: "AMI ID used for the launch template"
+          example: "ami-0f2169dfbff0b2e69"
+        instanceType:
+          type: string
+          description: "EC2 instance type (e.g. t3.large)"
+          example: "t3.large"
+        tags:
+          type: object
+          description: "Tags applied to instances"
+          properties:
+            Name:
+              type: string
+            PROJECT_ID:
+              type: string
+            environment:
+              type: string
+            USERNAME:
+              type: string
+            VERSION:
+              type: string
+          example:
+            Name: "ubuntu-20-04-base"
+            environment: "dev"
+        ebsVolumes:
+          type: array
+          description: "List of EBS volumes in the launch template"
+          items:
+            type: object
+            properties:
+              deviceName:
+                type: string
+                description: "Device path (e.g., /dev/sda1)"
+                example: "/dev/sda1"
+              volumeSize:
+                type: integer
+                description: "Volume size in GiB"
+                example: 70
+              volumeType:
+                type: string
+                description: "EBS volume type (gp3, io1, etc.)"
+                example: "gp3"
+          example:
+            - deviceName: "/dev/sda1"
+              volumeSize: 70
+              volumeType: "gp3"
+        inboundRules:
+          type: array
+          description: "Security group ingress rules"
+          items:
+            type: object
+            properties:
+              ipProtocol:
+                type: string
+                example: "tcp"
+              fromPort:
+                type: integer
+                example: 3389
+              toPort:
+                type: integer
+                example: 3389
+              cidrIp:
+                type: string
+                example: "10.0.0.0/8"
+              description:
+                type: string
+                example: "RDP access"
+          example:
+            - ipProtocol: "tcp"
+              fromPort: 3389
+              toPort: 3389
+              cidrIp: "10.0.0.0/8"
+              description: "RDP access from internal network"
+        createdAt:
+          type: string
+          format: date-time
+          description: "Timestamp when this configuration was created"
+          nullable: true
+          example: "2026-03-04T10:30:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: "Timestamp when this configuration was last updated"
+          nullable: true
+          example: "2026-03-04T15:45:30Z"
+        description:
+          type: string
+          description: "Description of the configuration version"
+          nullable: true
+          example: "Windows Server 2022 with RDP access"
+      required:
+        - imageId
+        - instanceType
+        - ebsVolumes
+
+    CreateVMObject:
+      title: "CreateVMObject"
+      description: "Request object for creating a VM instance."
+      type: object
+      properties:
+        config:
+          $ref: "#/components/schemas/VMConfiguration"
+      required:
+        - config
+
+    CreateVMObjectResponse:
+      title: "CreateVMObjectResponse"
+      description: "Response object for VM creation."
+      type: object
+      properties:
+        displayName:
+          type: string
+          description: "Display name of the VM instance."
+        status:
+          type: string
+          description: "Status of the creation request."
+        message:
+          type: string
+          description: "Optional message."
+      required:
+        - displayName
+        - status
+
+    DeleteVMListObject:
+      title: "DeleteVMListObject"
+      description: "Request object for bulk deletion of VMs."
+      type: object
+      properties:
+        vmIds:
+          type: array
+          items:
+            $ref: "#/components/schemas/vmId"
+          description: "List of VM IDs to delete."
+      required:
+        - vmIds
+
+    DeleteVMListResponse:
+      title: "DeleteVMListResponse"
+      description: "Response object for bulk deletion of VMs."
+      type: object
+      properties:
+        deleted:
+          type: array
+          items:
+            $ref: "#/components/schemas/vmId"
+        failed:
+          type: array
+          items:
+            type: object
+            properties:
+              vmId:
+                $ref: "#/components/schemas/vmId"
+              reason:
+                type: string
+      required:
+        - deleted
+        - failed
+
+    ListVMResponse:
+      title: "ListVMResponse"
+      description: "Response object for listing VMs."
+      type: object
+      properties:
+        vms:
+          type: array
+          items:
+            $ref: "#/components/schemas/VMStatusResponse"
+      required:
+        - vms
+
+    VMStatusResponse:
+      title: "VMStatusResponse"
+      description: "Status and details of a VM instance."
+      type: object
+      properties:
+        vmId:
+          $ref: "#/components/schemas/vmId"
+        status:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+      required:
+        - vmId
+        - status
+
+    CommandResponse:
+      title: "CommandResponse"
+      description: "Response for a VM command (start/stop/delete)."
+      type: object
+      properties:
+        vmId:
+          $ref: "#/components/schemas/vmId"
+        status:
+          type: string
+        message:
+          type: string
+      required:
+        - vmId
+        - status
+
+    vmId:
+      title: "vmId"
+      description: "Unique identifier for a VM instance."
+      type: string
+      pattern: "^[a-zA-Z0-9-_]+$"
+      minLength: 10
+      maxLength: 40
+      example: "i-0abcd1234efgh5678"
+
+    VMConfigVersion:
+      title: "VMConfigVersion"
+      description: |
+        User-defined version identifier for VM configuration (3-50 characters).
+        Examples: v1.0.0, stable-prod, config-v2, release_1.
+      type: string
+      pattern: '^[a-zA-Z0-9._-]+$'
+      minLength: 3
+      maxLength: 50
+      example: "v1.0.0"
+
+    VMConfigCreateRequest:
+      title: "VMConfigCreateRequest"
+      description: |
+        Minimal request for VM configuration creation. Manager auto-injects
+        remaining fields (network, userdata, security group, tags).
+      type: object
+      required:
+        - imageId
+        - instanceType
+        - blockDeviceMappings
+      properties:
+        imageId:
+          type: string
+          description: "AWS AMI ID (e.g., ami-0f2169dfbff0b2e69 for Windows Server 2022 in eu-central-1)"
+          pattern: "^ami-[0-9a-f]+$"
+          example: "ami-0f2169dfbff0b2e69"
+        instanceType:
+          type: string
+          description: "EC2 instance type (e.g., t3.large)"
+          example: "t3.large"
+        blockDeviceMappings:
+          type: array
+          minItems: 1
+          description: "EBS volume mappings (at least one root volume required)"
+          example:
+            - deviceName: "/dev/sda1"
+              ebs:
+                volumeSize: 70
+                volumeType: "gp3"
+          items:
+            type: object
+            required:
+              - deviceName
+              - ebs
+            properties:
+              deviceName:
+                type: string
+                description: "Block device name (e.g., /dev/sda1)"
+                pattern: "^/dev/[a-z0-9/]+$"
+                example: "/dev/sda1"
+              ebs:
+                type: object
+                required:
+                  - volumeSize
+                  - volumeType
+                properties:
+                  volumeSize:
+                    type: integer
+                    minimum: 1
+                    maximum: 16384
+                    description: "EBS volume size in GiB"
+                    example: 70
+                  volumeType:
+                    type: string
+                    enum: ["standard", "io1", "io2", "gp2", "gp3", "sc1", "st1"]
+                    description: "EBS volume type"
+                    example: "gp3"
+        ipPermissions:
+          type: array
+          description: "Optional additional ingress rules (merged with default rules from configuration)"
+          example:
+            - ipProtocol: "tcp"
+              fromPort: 3389
+              toPort: 3389
+              ipRanges:
+                - cidrIp: "10.0.0.0/8"
+                  description: "RDP access from internal network"
+          items:
+            type: object
+            required:
+              - ipProtocol
+              - fromPort
+              - toPort
+              - ipRanges
+            properties:
+              ipProtocol:
+                type: string
+                description: "IP protocol identifier (tcp, udp, icmp, or -1 for all)"
+                example: "tcp"
+              fromPort:
+                type: integer
+                minimum: -1
+                maximum: 65535
+                description: "Start of port range (-1 for all)"
+                example: 22
+              toPort:
+                type: integer
+                minimum: -1
+                maximum: 65535
+                description: "End of port range (-1 for all)"
+                example: 22
+              ipRanges:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  required:
+                    - cidrIp
+                    - description
+                  properties:
+                    cidrIp:
+                      type: string
+                      description: "CIDR block for the rule (e.g., 10.0.0.0/8)"
+                      pattern: "^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}/\\d{1,2}$"
+                      example: "10.0.0.0/8"
+                    description:
+                      type: string
+                      description: "Description of the rule"
+                      maxLength: 255
+                      example: "Internal SSH access"
+        description:
+          type: string
+          description: "Version description for this configuration (optional)"
+          maxLength: 1000
+          pattern: "^[a-zA-Z0-9-+_.,:;!?() ]*$"
+          example: "Windows Server 2022 Base with RDP access"
+      example:
+        imageId: "ami-0f2169dfbff0b2e69"
+        instanceType: "t3.large"
+        blockDeviceMappings:
+          - deviceName: "/dev/sda1"
+            ebs:
+              volumeSize: 70
+              volumeType: "gp3"
+        ipPermissions:
+          - ipProtocol: "tcp"
+            fromPort: 3389
+            toPort: 3389
+            ipRanges:
+              - cidrIp: "10.0.0.0/8"
+                description: "RDP access from internal network"
+
+    ListVMConfigResourcesResponse:
+      title: "ListVMConfigResourcesResponse"
+      description: |
+        Response object for listing available VM configuration resources.
+          - images: List of available AMI IDs with descriptions.
+          - instanceTypes: List of available EC2 instance types with descriptions.
+          - ebsVolumeTypes: List of available EBS volume types with descriptions.
+          - optional types of resources can be extended in the future (e.g. VPCs, subnets, security groups).
+      type: object
+      properties:
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                description: "AMI ID"
+              name:
+                type: string
+                description: "AMI Name"
+              description:
+                type: string
+                description: "Description of the AMI"
+        instanceTypes:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                description: "EC2 instance type (e.g. t3.large)"
+              description:
+                type: string
+                description: "Description of the instance type (e.g. vCPU and memory info)"
+        ebsVolumeTypes:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                description: "EBS volume type (e.g. gp3)"
+              description:
+                type: string
+                description: "Description of the EBS volume type (e.g. performance characteristics)"
+      required:
+        - images
+        - instanceTypes
+        - ebsVolumeTypes
+    VmUploadConfigResponse:
+      title: "VmUploadConfigResponse"
+      description: "Response of uploading a new VM configuration"
+      type: object
+      properties:
+        message:
+          type: "string"
+          description: "Status message"
+        configuration:
+          $ref: "#/components/schemas/VmConfigurationInstance"
+      required:
+        - message
+        - configuration
+    VmConfigurationInstance:
+      title: "VmConfigurationInstance"
+      description: "A single VM configuration instance"
+      type: object
+      properties:
+        configName:
+          $ref: "config-schema.yaml#/components/schemas/ConfigName"
+        version:
+          $ref: "#/components/schemas/VmConfigurationVersion"
+        quota:
+          type: integer
+          description: "Resource quota"
+      required:
+        - configName
+        - version
+        - quota
+    VmConfigurationVersion:
+      title: "VmConfigurationVersion"
+      description: "A single VM configuration version"
+      type: object
+      properties:
+        version:
+          type: string
+          pattern: '^[a-zA-Z0-9._-]+$'
+          minLength: 3
+          maxLength: 50
+          description: |
+            User-defined version identifier (3-50 characters, alphanumeric with dots,
+            underscores, hyphens). Examples: v1.0.0, stable, release-1.
+        description:
+          type: string
+          maxLength: 1000
+          pattern: "^[a-zA-Z0-9-+_.,:;!?() ]+$"
+          description: "Version description"
+        changes:
+          type: array
+          items:
+            type: string
+            maxLength: 1000
+            pattern: "^[a-zA-Z0-9-+_.,:;!?()% ]+$"
+          description: "List of changes in this version"
+        instanceType:
+          type: string
+          description: "AWS EC2 instance type (e.g. t3.large)"
+          example: "t3.large"
+        releaseDate:
+          type: string
+          format: date-time
+          description: "Release date of this version"
+      required:
+        - version
+        - description

@@ -1,0 +1,27 @@
+{
+  "blockDeviceMappings": [
+    {
+      "deviceName": "/dev/sda1",
+      "ebs": {
+        "volumeSize": 70,
+        "volumeType": "gp3"
+      }
+    }
+  ],
+  "description": "Windows Server 2022 Base with RDP access",
+  "imageId": "ami-0f14225c00d27f40d",
+  "instanceType": "t3.large",
+  "ipPermissions": [
+    {
+      "fromPort": 3389,
+      "ipProtocol": "tcp",
+      "ipRanges": [
+        {
+          "cidrIp": "10.0.0.0/8",
+          "description": "RDP access from internal network"
+        }
+      ],
+      "toPort": 3389
+    }
+  ]
+}

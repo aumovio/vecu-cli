@@ -1,0 +1,8 @@
+with-expecter: True
+packages:
+  github.com/aumovio/vecu-cli/internal/api:
+    config:
+      dir: mocks/api
+      filename: mock.gen.go
+    interfaces:
+      ClientWithResponsesInterface:

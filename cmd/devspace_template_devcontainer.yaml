@@ -1,0 +1,67 @@
+version: v2beta1
+name: vecu-aux-{{.ContainingFolderName}}
+vars:
+  AUX_NAME: "${USERNAME}-{{.ContainingFolderName}}"
+  WORKSPACE: "/workspace"
+dev:
+  devcontainer:
+    labelSelector:
+      vecuId: invalid
+    sync:
+    # define here the folders to synchronize between the devcontainer and your windows host
+{{if .IsAndroid }}
+    - path: ./:${WORKSPACE}/application
+{{else}}
+    - path: ./:${WORKSPACE}
+{{end}}
+      excludeFile: .gitignore # exclude files which are listed in .gitignore file
+      excludePaths:
+      # list here all paths which you want to exclude from synchronization
+      - '**/.git*'
+    - path: "${DEVSPACE_USER_HOME}/.netrc:/home/ubuntu/.netrc"
+      file: true
+      disableDownload: true
+    - path: "${DEVSPACE_USER_HOME}/.vecu:/home/ubuntu/.vecu"
+      disableDownload: true
+    ssh:
+      localHostname: "${AUX_NAME}.devcontainer"
+    ports:
+{{if .IsAndroid }}
+    # add/enable here the ports, which you want to forward between the devcontainer and your windows host
+    - port: 14500 # xpra session
+{{else}}
+    # add/enable here the ports, which you want to forward between the devcontainer and your windows host
+    - port: 3490 # dlt
+{{end}}
+    proxyCommands:
+    - command: vecu
+
+pipelines:
+  dev: |-
+
+    vecu start ${AUX_NAME} || vecu create ${AUX_NAME} --config {{.DevcontainerConfig}} --version {{.DevcontainerVersion}}
+
+    run_default_pipeline dev --set dev.devcontainer.labelSelector.vecuId=`vecu id ${AUX_NAME}`
+{{if .IsAndroid }}
+    Xpra_cmd.exe attach tcp://localhost:14500 --no-microphone --no-speaker > ./xpra.log
+{{else}}
+    code --folder-uri vscode-remote://ssh-remote+${AUX_NAME}.devcontainer/${WORKSPACE}
+{{end}}
+
+  sync: |-
+
+    vecu start ${AUX_NAME} || vecu create ${AUX_NAME} --config {{.DevcontainerConfig}} --version {{.DevcontainerVersion}}
+
+    run_default_pipeline dev --set dev.devcontainer.labelSelector.vecuId=`vecu id ${AUX_NAME}`
+
+  ci: |-
+
+    vecu create ${AUX_NAME} --config {{.DevcontainerConfig}} --version {{.DevcontainerVersion}}
+
+    run_default_pipeline dev --set dev.devcontainer.labelSelector.vecuId=`vecu id ${AUX_NAME}`
+
+    touch /tmp/vecuready
+
+  purge:
+
+    vecu delete -f ${AUX_NAME}

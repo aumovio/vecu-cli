@@ -1,0 +1,1109 @@
+---
+openapi: "3.0.0"
+info:
+  title: "schema-vecu-api"
+  description: "Schema definitions for the VECU API"
+  version: 1.0.5
+
+paths: {}
+
+components:
+  schemas:
+    PartitionDetailsResponse:
+      title: "PartitionDetailsResponse"
+      description: "Detailed partition info and webservices links for a vECU partition."
+      type: object
+      required:
+        - displayName
+        - vecuId
+        - partitionName
+        - partitionStatus
+        - partitionMessage
+        - links
+      properties:
+        displayName:
+          $ref: "#/components/schemas/displayName"
+        vecuId:
+          $ref: "#/components/schemas/vecuId"
+        partitionName:
+          $ref: "#/components/schemas/PartitionName"
+        deploymentMode:
+          $ref: "#/components/schemas/deploymentMode"
+        partitionStatus:
+          $ref: "#/components/schemas/PartitionStatusResponse"
+        partitionStatusDerived:
+          $ref: "#/components/schemas/PartitionStatus"
+        partitionStatusDetail:
+          type: string
+          description: >-
+            Detail on the derived partition status (progress step or error reason).
+          maxLength: 256
+        partitionHostStatus:
+          $ref: "#/components/schemas/HostStatus"
+        partitionMessage:
+          $ref: "#/components/schemas/PartitionMessage"
+        links:
+          type: object
+          required:
+            - terminalUrl
+            - logsDownloadUrl
+            - logsStreamUrl
+          properties:
+            terminalUrl:
+              $ref: "#/components/schemas/PartitionLinkUrl"
+              description: "Terminal access string (empty if unavailable)"
+            logsDownloadUrl:
+              $ref: "#/components/schemas/PartitionLinkUrl"
+              description: "Log download string (empty if unavailable)"
+            logsStreamUrl:
+              $ref: "#/components/schemas/PartitionLinkUrl"
+              description: "Log streaming string (empty if unavailable)"
+    # Direct Response Objects
+
+    AccessTokenResponse:
+      title: "AccessTokenResponse"
+      description: "Response of getting a temporary access token"
+      type: object
+      required:
+        - accessToken
+        - expiration
+        - tokenType
+        - clusterServerURL
+        - clusterName
+        - clusterCACertificate
+        - namespace
+      properties:
+        accessToken:
+          type: "string"
+        expiration:
+          type: "string"
+          format: "date-time"
+        tokenType:
+          type: "string"
+          enum: ["bearer", "static"]
+        clusterServerURL:
+          type: "string"
+        clusterName:
+          type: "string"
+        clusterCACertificate:
+          type: "string"
+        namespace:
+          type: "string"
+
+    CORSResponse:
+      type: object
+      properties:
+        Access-Control-Allow-Origin:
+          type: string
+        Access-Control-Allow-Methods:
+          type: string
+        Access-Control-Allow-Headers:
+          type: string
+
+    ErrorResponse:
+      title: "ErrorResponse"
+      description: "Error response as plain text"
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: "string"
+        errorcode:
+          type: "string"
+
+    CreateVECUObjectResponse:
+      title: "CreateVECUObjectResponse"
+      description: "Response of adding a new vECU instance"
+      type: object
+      properties:
+        message:
+          type: "string"
+        vecuId:
+          $ref: "#/components/schemas/vecuId"
+        displayName:
+          $ref: "#/components/schemas/displayName"
+
+    VecuCommandResponse:
+      title: "VecuCommandResponse"
+      description: "Result of command operation for vECUs"
+      type: object
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        vecuId:
+          $ref: "#/components/schemas/vecuId"
+        displayName:
+          $ref: "#/components/schemas/displayName"
+
+    DeleteListResponse:
+      title: "DeleteListResponseObject"
+      description: "Result of delete list of vECUs"
+      type: array
+      items:
+        $ref: "#/components/schemas/VecuCommandResponse"
+
+    ListVECUResponse:
+      title: "ListVECUResponse"
+      description: "List of deployed vECUs with status details for each one."
+      type: array
+      items:
+        $ref: "#/components/schemas/VECUStatusResponse"
+
+    ListvmResponse:
+      title: "List VM Response"
+      description: "List of deployed VM's with status details for each one."
+      type: array
+      items:
+        $ref: "#/components/schemas/VmStatusResponse"
+
+    VmStatusResponse:
+      title: vmStatusResponse
+      description: "Status information about one vm."
+      type: object
+      required:
+        - vmId
+        - name
+        - status
+        - statusDetails
+        - startedAt
+        - ipAddress
+        - username
+        - connectionUrl
+        - vmVersion
+        - vmType
+      properties:
+        vmId:
+          $ref: "#/components/schemas/VmId"
+        name:
+          $ref: "#/components/schemas/VMDisplayName"
+        status:
+          $ref: "#/components/schemas/VMStatus"
+          description: Current status of the VM
+        statusDetails:
+          type: string
+          title: status details
+          description: Status details of the VM
+          example: "Vm is running"
+        startedAt:
+          oneOf:
+            - type: string
+              format: date-time
+              description: ISO 8601 timestamp when VM was started
+            - type: string
+              enum: [""]
+              description: Empty string when VM not yet started
+          title: Started At
+          description: >-
+            Creation timestamp in ISO 8601 format (e.g., "2025-01-08T14:30:45").
+            Returns empty string if VM has not been started.
+        estimatedStop:
+          oneOf:
+            - type: string
+              format: date-time
+              description: ISO 8601 timestamp of estimated stop time
+            - type: string
+              enum: [""]
+              description: Empty string when no stop is scheduled
+          title: Estimated Stop
+          description: >-
+            Estimated stop time in ISO 8601 format (e.g., "2025-01-08T16:00:00").
+            Returns empty string if no stop is scheduled.
+        ipAddress:
+          type: string
+          nullable: true
+          title: Ip address
+          description: IP address of VM
+          example: "100.64.0.1"
+        username:
+          type: string
+          title: Created by
+          description: vm created by
+          example: "ec2-user"
+        connectionUrl:
+          $ref: "#/components/schemas/connectionUrl"
+          description: Connection URL of the VM
+        vmVersion:
+          $ref: "#/components/schemas/vmVersion"
+          description: Version of the VM
+        vmType:
+          $ref: "#/components/schemas/vmType"
+          description: Type of the VM
+        canGenerateRdp:
+          type: boolean
+          title: Can Generate RDP
+          description: True if RDP file generation is supported for this VM/project, otherwise False.
+
+    VMStatus:
+      type: string
+      title: VMStatus
+      enum:
+        - running
+        - stopped
+        - pending
+        - terminated
+        - shutting-down
+        - stopping
+
+    CommandResponse:
+      title: "CommandResponse"
+      description: "Result of command operation for vECUs"
+      type: object
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        vecuId:
+          $ref: "#/components/schemas/vecuId"
+        displayName:
+          $ref: "#/components/schemas/displayName"
+
+    vmCommandResponse:
+      title: "vm Command Response"
+      description: "Result of command operation for vms"
+      type: object
+      properties:
+        status:
+          type: string
+        message:
+          type: string
+        vmId:
+          $ref: "#/components/schemas/VmId"
+        name:
+          $ref: "#/components/schemas/VMDisplayName"
+
+    ListCommandResponse:
+      title: "ListCommandResponse"
+      description: "Result of command operation for multiple partitions"
+      type: array
+      items:
+        $ref: "#/components/schemas/VecuCommandResponse"
+
+    vmListCommandResponse:
+      title: "vmListCommandResponse"
+      description: "Result of command operation for multiple partitions"
+      type: array
+      items:
+        $ref: "#/components/schemas/vmCommandResponse"
+
+    HealthCheckResponse:
+      title: "HealthCheckResponse"
+      description: "Response schema for the health check endpoint"
+      type: object
+      required:
+        - status
+        - uptime
+        - timestamp
+      properties:
+        status:
+          type: "string"
+          description: "Status of the service"
+        version:
+          type: "string"
+          description: "Version of the service"
+        uptime:
+          type: "string"
+          description: "Uptime of the service"
+        timestamp:
+          type: "string"
+          format: "date-time"
+          description: "Timestamp of the response"
+        error:
+          type: "string"
+          description: "Error message, if any"
+    ServiceInfoResponse:
+      title: "ServiceInfoResponse"
+      description: "Response schema for the serviceinfo endpoint"
+      type: object
+      properties:
+        keycloak_url:
+          type: "string"
+          description: "keycloak url"
+        client_id:
+          type: "string"
+          description: "client id"
+        cli_client_id:
+          type: "string"
+          description: "cli client id"
+        scope:
+          type: "string"
+          description: "scope"
+        auth_type:
+          type: "string"
+          enum:
+            - VSDV_KEYCLOAK
+            - CCP_KEYCLOAK
+          description: "authentication type"
+    InfoResponse:
+      title: "InfoResponse"
+      description: "Response schema for the info endpoint"
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: "Information message"
+          nullable: true
+        projectId:
+          type: string
+          maxLength: 15
+          pattern: "^[a-zA-Z0-9-]*$"
+          nullable: true
+        projectName:
+          type: string
+          maxLength: 100
+          pattern: "^[a-zA-Z0-9-+_.,:;!?()@ ]*$"
+          nullable: true
+    WhoAmIResponse:
+      title: "WhoAmIResponse"
+      description: "Response schema for the whoami endpoint"
+      type: object
+      properties:
+        name:
+          type: "string"
+          description: "Name of the user"
+        email:
+          type: "string"
+          description: "Email of the user"
+        given_name:
+          type: "string"
+          description: "Given name of the user"
+        family_name:
+          type: "string"
+          description: "Family name of the user"
+        preferred_username:
+          type: "string"
+          description: "Preferred username of the user"
+        subject:
+          type: "string"
+          description: "Subject of the user"
+        project:
+          type: "string"
+          description: "Project of the user"
+        tenant:
+          type: "string"
+          description: "Tenant of the user"
+        roles:
+          type: array
+          items:
+            type: string
+          description: "Roles of the user"
+        groups:
+          type: array
+          items:
+            type: string
+          description: "Groups of the user"
+        allowed:
+          type: boolean
+          description: "True if the user is allowed to access the project backend, false otherwise"
+    VersionInfoResponse:
+      title: "VersionInfoResponse"
+      description: "Response schema for the versioninfo endpoint"
+      type: object
+      required:
+        - version
+      properties:
+        backendversion:
+          type: "string"
+          description: "Version of the backend"
+        vecucreatorversion:
+          type: "string"
+          description: "Version of the vECU creator"
+        apiversion:
+          type: "string"
+          pattern: '^\d+\.\d+\.\d+$'
+          description: "Version of the API specification (semantic versioning: MAJOR.MINOR.PATCH)"
+    ListSecretResponse:
+      title: "ListSecretResponse"
+      description: "List of secrets with name and metadata."
+      type: array
+      items:
+        $ref: "#/components/schemas/GetSecretResponse"
+
+    GetSecretResponse:
+      title: "GetSecretResponse"
+      description: "Secret name and optional metadata."
+      type: object
+      required:
+        - secretName
+      properties:
+        secretName:
+          $ref: "#/components/schemas/secretName"
+        createdAt:
+          type: "string"
+          format: "date-time"
+          description: "Timestamp when the secret was created"
+    UpdateSecretResponse:
+      title: "UpdateSecretResponse"
+      description: "Response schema for the update secret endpoint"
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: "string"
+    CreateSecretResponse:
+      title: "CreateSecretResponse"
+      description: "Response schema for the create secret endpoint"
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: "string"
+    QuotaResponse:
+      title: "QuotaResponse"
+      description: "Response schema for the quota endpoint"
+      type: object
+      required:
+        - limitedByTime
+        - projectQuotaTime
+        - consumedQuotaTime
+      properties:
+        limitedByTime:
+          type: "boolean"
+          description: "True if the project is quota limited and False otherwise"
+        projectQuotaTime:
+          type: "number"
+          description: "The project quota in minutes"
+        consumedQuotaTime:
+          type: "number"
+          description: "The user quota usage in minutes"
+
+    # Second-Level Objects
+    CreateVECUObject:
+      title: "CreateVECUObject"
+      description: "Add a new vECU instance"
+      type: object
+      required:
+        - displayName
+        - configuration
+      properties:
+        displayName:
+          $ref: "#/components/schemas/displayName"
+        configuration:
+          oneOf:
+            - $ref: "config-schema.yaml#/components/schemas/VECUConfigurationRequestObject"
+            - $ref: "config-schema.yaml#/components/schemas/VECUCustomConfiguration"
+          discriminator:
+            propertyName: "configType"
+            mapping:
+              released: "config-schema.yaml#/components/schemas/VECUConfigurationRequestObject"
+              custom: "config-schema.yaml#/components/schemas/VECUCustomConfiguration"
+      example:
+        displayName: "MyVECU"
+        configuration:
+          configName: "custom_linux_configuration"
+          version: "v.0.1.0"
+          partitionsToStart: ["acoos", "licoos"]
+
+    DeleteListObject:
+      title: "DeleteListObject"
+      description: "List of vECU instances"
+      type: object
+      required:
+        - vecuIdOrNames
+      properties:
+        vecuIdOrNames:
+          type: array
+          items:
+            $ref: "#/components/schemas/VecuIdOrName"
+
+    VECUStatusResponse:
+      title: VECUStatusResponse
+      description: "Status information about one vECU."
+      type: object
+      required:
+        - vecuId
+        - displayName
+        - state
+      properties:
+        vecuId:
+          $ref: "#/components/schemas/vecuId"
+        state:
+          $ref: "state.yaml#/components/schemas/VECUState"
+        vecuStatus:
+          $ref: "#/components/schemas/PartitionStatus"
+        vecuStatusDetail:
+          type: string
+          description: >-
+            Detail on the overall vECU status, e.g. how many partitions are
+            ready, still starting, or in error.
+          maxLength: 256
+        vecuHostStatus:
+          $ref: "#/components/schemas/HostStatus"
+        configuration:
+          type: object
+          properties:
+            configName:
+              type: string
+              description: "The name of the configuration"
+            version:
+              type: string
+              description: "The version of the configuration"
+            instanceType:
+              type: string
+              description: "The type of the instance"
+            partitions:
+              type: array
+              items:
+                $ref: "vecu-schema.yaml#/components/schemas/PartitionName"
+        devicePartitions:
+          type: array
+          items:
+            $ref: "#/components/schemas/DevicePartition"
+        displayName:
+          $ref: "#/components/schemas/displayName"
+        createdAt:
+          type: string
+          format: date-time
+        estimatedStop:
+          oneOf:
+            - type: string
+              format: date-time
+              description: ISO 8601 timestamp of estimated stop time
+            - type: string
+              enum: [""]
+              description: Empty string when no stop is scheduled
+          description: >-
+            Estimated shutdown time in ISO 8601 format (e.g., "2025-01-08T16:00:00").
+            Returns empty string if no stop is scheduled.
+
+    VECUConfigResponse:
+      title: VECUConfigResponse
+      description: >-
+        Stored configuration and partition snapshot of a vECU, together with its
+        metadata. Returned by GET /v1/vecu/{vecuIdOrName}/config.
+      type: object
+      required:
+        - vecuId
+        - displayName
+        - createdAt
+        - snapshotYaml
+      properties:
+        vecuId:
+          $ref: "#/components/schemas/vecuId"
+        displayName:
+          $ref: "#/components/schemas/displayName"
+        createdAt:
+          type: string
+          format: date-time
+        snapshotYaml:
+          type: string
+          description: >-
+            Raw YAML snapshot of the vECU configuration and partition data,
+            captured at creation time (similar to the preview shown during
+            vECU creation).
+
+    DevicePartition:
+      title: "DevicePartition"
+      description: "Details about a device partition"
+      type: object
+      required:
+        - partitionName
+        - partitionType
+      properties:
+        partitionName:
+          $ref: "#/components/schemas/PartitionName"
+        partitionType:
+          type: string
+        partitionStatus:
+          $ref: "#/components/schemas/PartitionStatus"
+        partitionStatusDetail:
+          type: string
+          description: >-
+            Detail on the partition status. Gives transparency on long-running
+            steps (e.g. "Pulling image xyz", "Waiting for partition readiness")
+            or the reason in case of an error (e.g. "Container crashed: OOMKilled").
+          maxLength: 256
+        partitionHostStatus:
+          $ref: "#/components/schemas/HostStatus"
+        k8sPodName:
+          type: string
+        k8sPodStatus:
+          $ref: "state.yaml#/components/schemas/PODState"
+        overlayStatus:
+          $ref: "state.yaml#/components/schemas/OVERLAYState"
+        podContainers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PodContainer"
+        k8sDeploymentName:
+          type: string
+        k8sDeploymentReplicas:
+          type: object
+          properties:
+            available:
+              type: integer
+            unavailable:
+              type: integer
+        instanceContainer:
+          type: object
+          description: "Details about the ami partition instance if applicable"
+          properties:
+            instanceId:
+              type: string
+              description: "AMI partition instance ID if applicable, e.g., EC2 instance ID"
+            instanceStatus:
+              $ref: "state.yaml#/components/schemas/INSTANCEState"
+            lastModified:
+              type: string
+              format: date-time
+              description: "ISO 8601 last modified timestamp for the partition, relevant for AMI partitions"
+        deploymentMode:
+          $ref: "#/components/schemas/deploymentMode"
+
+    PodContainer:
+      title: "PodContainer"
+      description: "Details about a container within a pod"
+      type: object
+      required:
+        - containerName
+        - containerStatus
+        - containerRestartCnt
+      properties:
+        containerName:
+          type: string
+        containerStatus:
+          $ref: "state.yaml#/components/schemas/CONTAINERState"
+        containerRestartCnt:
+          type: string
+
+    PartitionName:
+      title: "PartitionName"
+      description: "The name of the partition"
+      type: string
+      pattern: "^[a-z0-9-]+$"
+      maxLength: 63
+      example:
+        - "acoos"
+        - "licoos"
+
+    PartitionMessage:
+      title: "PartitionMessage"
+      description: >-
+        Message related to the partition status, such as error details if the
+        partition is in an error state. Empty string when no status is available.
+      type: string
+      minLength: 0
+      maxLength: 256
+
+    PartitionStatusResponse:
+      title: "PartitionStatusResponse"
+      description: "Status information about one partition of a vECU."
+      type: string
+      enum: [Active, Inactive]
+
+    PartitionStatus:
+      title: "PartitionStatus"
+      description: >-
+        Overall status of a partition (or of the whole vECU when derived from its
+        partitions). Derived from the underlying pod/deployment/EC2 instance state.
+      type: string
+      enum: ["In progress", "Running", "Stopped", "Error"]
+
+    HostStatus:
+      title: "HostStatus"
+      description: >-
+        Whether the partition/vECU host (container or EC2 instance) is running.
+        A running host may incur costs and be reachable (e.g. via SSH).
+      type: string
+      enum: [Online, Offline]
+
+    CmdParameter:
+      title: "CmdParameter"
+      description: |
+        Command to control a vECU partition.
+        - `start`: bring the partition up
+        - `stop`: bring the partition down
+        - `restart`: stop then start as a single async operation
+        The remaining values are reserved for future/config operations.
+      type: string
+      enum: [start, stop, restart, set, add, remove, schedule]
+
+    VmCmdParameter:
+      title: "VmCmdParameter"
+      description: |
+        Command to control VM: start/stop operation, refresh remote access,
+        schedule tasks, or manage termination protection
+      type: string
+      enum: [start, stop, refresh, schedule, protect]
+
+    deploymentMode:
+      title: "deploymentMode"
+      description: "Deployment mode of the partition, e.g., 'ami' or 'container'"
+      default: "container"
+      enum: [ami, container]
+      type: string
+      maxLength: 20
+      example: "container"
+    vecuId:
+      title: "vecuId"
+      description: "The ID of the vECU instance"
+      type: string
+      pattern: "^vecu-[a-z0-9-]+-[a-f0-9]{4}$"
+      maxLength: 35
+      minLength: 13
+      # vecu- + 3 char + - + 4 hex chars
+
+    PartitionLinkUrl:
+      title: "PartitionLinkUrl"
+      description: "A relative URL path for a partition web service link, or an empty string if unavailable."
+      type: string
+      minLength: 0
+      maxLength: 256
+      pattern: "^$|^[A-Za-z0-9\\-_/]+$"
+
+    connectionUrl:
+      title: "connectionUrl"
+      description: "The connection URL of the vECU instance"
+      type: string
+      maxLength: 256
+      pattern: "^$|^[A-Za-z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]+$"
+      example: "https://remote-connect-dev.sca-caedge.aws.automotive.cloud/"
+
+    vmVersion:
+      title: "vmVersion"
+      description: "The version of the vm instance"
+      type: string
+      pattern: "^[a-zA-Z0-9-_.~]*$"
+      maxLength: 60
+      example: "v1.0.0"
+
+    vmType:
+      title: "vmType"
+      description: "The type of the vm instance"
+      type: string
+      pattern: "^[a-z0-9-_]*$"
+      maxLength: 60
+      example: "testing-vm"
+
+    VmId:
+      title: "VmId"
+      description: "The ID of the vm instance"
+      type: string
+      pattern: "^[a-zA-Z0-9-_]+$"
+      maxLength: 40
+      minLength: 10
+      example: "i-0abcd1234efgh5678"
+
+    displayName:
+      title: "displayName"
+      description: "The display name of the vECU instance"
+      type: string
+      pattern: "^[a-zA-Z0-9-_.~]+$"
+      not:
+        pattern: "^vecu-[a-z0-9-]+-[a-f0-9]{4}$"
+      maxLength: 25
+      minLength: 3
+
+    VMDisplayName:
+      title: "VM display Name"
+      description: "The display name of the vm instance"
+      type: string
+      # pattern: "^[a-zA-Z0-9-_.~]+$"
+      # not:
+      #   pattern: "^vm-[a-z0-9-]+-[a-f0-9]{4}$"
+      maxLength: 256
+      minLength: 3
+
+    VecuIdOrName:
+      title: "VecuIdOrName"
+      description: "The ID or display name of the vECU instance"
+      type: string
+      pattern: "^(vecu-[a-z0-9-]+-[a-f0-9]{4}|[a-zA-Z0-9-_.~]+)$"
+      # Combined pattern for both IDs and display names
+      maxLength: 35
+      minLength: 3
+
+    QuotaValue:
+      title: "QuotaValue"
+      description: "The quota value, -1 for unlimited, >= 0 for a specific limit"
+      type: integer
+      minimum: -1
+      maximum: 100
+
+    ListGetQuotasResponse:
+      title: "ListGetQuotasResponse"
+      description: "Response schema for the list quotas endpoint"
+      type: object
+      required:
+        - defaultQuotaForVecuConfigs
+        - quotaForCustomConfigurationVecus
+        - quotasForEachVecuConfig
+      properties:
+        defaultQuotaForVecuConfigs:
+          $ref: "#/components/schemas/QuotaValue"
+          description: "The default quota to be applied to each newly registered vECU configuration"
+        quotaForCustomConfigurationVecus:
+          $ref: "#/components/schemas/QuotaValue"
+          description: "The quota for the maximum number of vECUs to be created with custom vECU configurations"
+        quotasForEachVecuConfig:
+          type: array
+          items:
+            type: object
+            required:
+              - quota
+              - remainingAllowance
+              - configName
+            properties:
+              quota:
+                $ref: "#/components/schemas/QuotaValue"
+                description: "The quota for this specific vECU configuration"
+              remainingAllowance:
+                type: integer
+                minimum: -1
+                description: "The remaining number of vECUs to be created with this vECU config, -1 means unlimited"
+              configName:
+                $ref: "config-schema.yaml#/components/schemas/ConfigName"
+                description: "The name of the configuration"
+
+    GetQuotaResponse:
+      title: "GetQuotaResponse"
+      description: "Response schema for the get quota for this configuration endpoint"
+      type: object
+      required:
+        - quotaForThisVecuConfig
+        - remainingAllowance
+      properties:
+        quotaForThisVecuConfig:
+          $ref: "#/components/schemas/QuotaValue"
+          description: "The current quota for this specific vECU configuration"
+        remainingAllowance:
+          type: integer
+          minimum: -1
+          description: "The remaining number of vECUs to be created with this vECU config, -1 means unlimited"
+
+    PutDefaultQuotasResponse:
+      title: "PutDefaultQuotasResponse"
+      description: "Response schema for the put operation for changing the default quotas"
+      type: object
+      required:
+        - defaultQuotaForVecuConfigs
+        - quotaForCustomConfigurationVecus
+      properties:
+        defaultQuotaForVecuConfigs:
+          $ref: "#/components/schemas/QuotaValue"
+          description: "The default quota to be applied to each newly registered vECU configuration"
+        quotaForCustomConfigurationVecus:
+          $ref: "#/components/schemas/QuotaValue"
+          description: "The quota for maximum number of vECUs created with custom vECU configurations"
+
+    PutQuotaResponse:
+      title: "PutQuotaResponse"
+      description: "Response schema for the put operation for changing the quota for a specific vECU configuration"
+      type: object
+      required:
+        - quotaForThisVecuConfig
+      properties:
+        quotaForThisVecuConfig:
+          $ref: "#/components/schemas/QuotaValue"
+          description: "The quota to be applied to this specific vECU configuration"
+
+    TaskType:
+      title: "TaskType"
+      description: "Type of scheduled task (start, stop, extend, cancel)"
+      type: string
+      enum:
+        - start
+        - stop
+        - extend
+        - cancel
+
+    ActionType:
+      title: "ActionType"
+      description: "Action to perform on the scheduled task."
+      type: string
+      enum:
+        - set
+        - extend
+        - cancel
+
+    ScheduleString:
+      title: "ScheduleString"
+      description: |
+        Schedule string for the task. Supported formats:
+          - in:30m (in X minutes/hours/days)
+          - at:2025-10-17T08:00 (at a specific time)
+          - every:1d@20:00 (recurring, optionally with time)
+      type: string
+      pattern: "^(in:\\d+[smhd]|at:\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?|every:\\d+[smhd](@\\d{2}:\\d{2})?)$"
+      example: "in:2h"
+
+    DeltaString:
+      title: "DeltaString"
+      description: |
+        Delta string for extending the scheduled task. Supported formats:
+          - 30m (add 30 minutes)
+          - 2h (add 2 hours)
+      type: string
+      pattern: "^\\d+[smhd]$"
+      minLength: 2
+      example: "1h"
+
+    ScheduledTaskControl:
+      title: "ScheduledTaskControl"
+      description: "Control object for scheduled task operations."
+      type: object
+      required:
+        - tasktype
+        - action
+      properties:
+        tasktype:
+          $ref: "#/components/schemas/TaskType"
+        action:
+          $ref: "#/components/schemas/ActionType"
+        schedule:
+          $ref: "#/components/schemas/ScheduleString"
+        delta:
+          $ref: "#/components/schemas/DeltaString"
+
+    VecuTaskParameter:
+      title: "VecuTaskParameter"
+      description: "Task type for vECU scheduled tasks"
+      type: string
+      enum: [start, stop, extend, cancel]
+
+    VecuTimeParameter:
+      title: "VecuTimeParameter"
+      description: >
+        Time parameter for vECU scheduled tasks. Formats:
+          - For start/stop: in:2h, at:2026-01-08T10:00, every:1d@09:00
+          - For extend: 2h, 30m (delta format)
+          - For cancel: not required
+      type: string
+      pattern: >-
+        ^(in:\d+[smhd]|at:\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?|
+        every:\d+[smhd](@\d{2}:\d{2})?|\d+[smhd])$
+      example: "in:2h"
+
+    vecuPartitionsParameter:
+      title: "vecuPartitionsParameter"
+      description: "Comma-separated list of partition names to control"
+      type: string
+      pattern: "^[a-z0-9-]+(,[a-z0-9-]+)*$"
+      example: "acoos,licoos"
+
+    VmTaskParameter:
+      title: "VmTaskParameter"
+      description: |
+        Task type for VM operations. For cmd=schedule: [start, stop, extend, cancel].
+        For cmd=protect: [enable, disable]
+      type: string
+      enum: [start, stop, extend, cancel, enable, disable]
+
+    VmTimeParameter:
+      title: "VmTimeParameter"
+      description: >
+        Time parameter for VM scheduled tasks. Formats:
+          - For start/stop: in:2h, at:2026-01-08T10:00, every:1d@09:00
+          - For extend: 2h, 30m (delta format)
+          - For cancel: not required
+      type: string
+      pattern: >-
+        ^(in:\d+[smhd]|at:\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?|
+        every:\d+[smhd](@\d{2}:\d{2})?|\d+[smhd])$
+      example: "in:2h"
+
+    CreateUpdateSecretRequest:
+      title: "CreateUpdateSecretRequest"
+      description: "Request schema for creating or updating a registry secret"
+      type: object
+      required:
+        - registryUrl
+        - registryUsername
+        - registryPassword
+        - secretName
+      properties:
+        registryUrl:
+          $ref: "#/components/schemas/registryUrl"
+        registryUsername:
+          $ref: "#/components/schemas/registryUsername"
+        registryPassword:
+          $ref: "#/components/schemas/registryPassword"
+        secretName:
+          $ref: "#/components/schemas/secretName"
+
+    DeleteSecretRequest:
+      title: "DeleteSecretRequest"
+      description: "Request schema for deleting a secret"
+      type: object
+      required:
+        - secretName
+      properties:
+        secretName:
+          $ref: "#/components/schemas/secretName"
+
+    registryUrl:
+      title: "registryUrl"
+      description: "The URL of the fileserver registry (domain format without protocol)"
+      type: string
+      pattern: "^[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+      minLength: 5
+      maxLength: 255
+      example: "my.example.registry.cloud"
+
+    registryUsername:
+      title: "registryUsername"
+      description: "The username for the fileserver registry"
+      type: string
+      pattern: "^[a-zA-Z0-9._-]{3,}$"
+      minLength: 3
+      maxLength: 256
+      example: "uia12345"
+
+    registryPassword:
+      title: "registryPassword"
+      description: "The password for the fileserver registry"
+      type: string
+      pattern: "^\\S+$"  # No whitespace allowed
+      minLength: 1
+      maxLength: 256
+      example: "ExamplePassword123!"
+
+    secretName:
+      title: "secretName"
+      description: "The name of the secret (DNS label format)"
+      type: string
+      pattern: "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$"
+      minLength: 2
+      maxLength: 253
+      example: "my-example-secret"
+
+    IPv4Address:
+      title: "IPv4Address"
+      description: "An IPv4 address in dotted-decimal notation"
+      type: string
+      pattern: "^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
+      example: "192.168.1.1"
+
+    cpu:
+      title: "Cpu"
+      description: "Number of virtual CPUs assigned to the partition"
+      type: integer
+      minimum: 1
+      example: 4
+
+    memory:
+      title: "Memory"
+      description: "Amount of RAM assigned to partition"
+      type: integer
+      minimum: 1
+      example: 2048
+
+    PartitionResources:
+      title: "PartitionResources"
+      description: "CPU and memory assigned to a partition"
+      type: object
+      required:
+        - cpu
+        - memory
+      properties:
+        cpu:
+          $ref: "#/components/schemas/cpu"
+        memory:
+          $ref: "#/components/schemas/memory"

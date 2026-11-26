@@ -1,0 +1,583 @@
+---
+openapi: "3.0.0"
+info:
+  title: "states-vecu-api"
+  description: "State schema definitions for the VECU API"
+  version: 1.0.0
+
+components:
+  schemas:
+    MESSAGE:
+      type: string
+      description: "Message format for tooltips and details, could be empty"
+      pattern: "^[a-zA-Z0-9-+_.,:;!?() ]*$"
+      maxLength: 1000
+
+
+    # direct referenced states
+    VECUState:
+      title: "VECUState"
+      description: "State information of a vECU."
+      type: object
+      discriminator:
+        propertyName: ui
+        mapping:
+          Unknown: "#/components/schemas/UNKNOWN"
+          In Progress: "#/components/schemas/INPROGRESS"
+          Active: "#/components/schemas/ACTIVE"
+          Inactive: "#/components/schemas/INACTIVE"
+          Error: "#/components/schemas/ERROR"
+      oneOf:
+        - $ref: "#/components/schemas/UNKNOWN"
+        - $ref: "#/components/schemas/INPROGRESS"
+        - $ref: "#/components/schemas/ACTIVE"
+        - $ref: "#/components/schemas/INACTIVE"
+        - $ref: "#/components/schemas/ERROR"
+
+    PODState:
+      title: "PodState"
+      description: "State information of a pod."
+      type: object
+      discriminator:
+        propertyName: ui
+        mapping:
+          Pending: "#/components/schemas/PENDING"
+          Running: "#/components/schemas/RUNNING"
+          Succeeded: "#/components/schemas/SUCCEEDED"
+          Failed: "#/components/schemas/FAILED"
+          Unknown: "#/components/schemas/UNKNOWN"
+      oneOf:
+        - $ref: "#/components/schemas/PENDING"
+        - $ref: "#/components/schemas/RUNNING"
+        - $ref: "#/components/schemas/SUCCEEDED"
+        - $ref: "#/components/schemas/FAILED"
+        - $ref: "#/components/schemas/UNKNOWN"
+
+    # EC2 stopped state: instance is at rest (stopped normally or by system).
+    # Color SECONDARY — intentionally inactive. Note: EC2 does not distinguish
+    # between a normally stopped instance and one stopped due to a failure;
+    # that distinction requires checking EC2 status checks separately.
+    INSTANCEState:
+      title: "InstanceState"
+      description: "State information of an instance (e.g., AMI partition instance)."
+      type: object
+      discriminator:
+        propertyName: ui
+        mapping:
+          Pending: "#/components/schemas/PENDING"
+          Running: "#/components/schemas/RUNNING"
+          Stopping: "#/components/schemas/STOPPING"
+          Stopped: "#/components/schemas/TERMINATED"
+          Shutting Down: "#/components/schemas/SHUTTING_DOWN"
+          Terminated: "#/components/schemas/TERMINATED"
+          Unknown: "#/components/schemas/UNKNOWN"
+      oneOf:
+        - $ref: "#/components/schemas/PENDING"
+        - $ref: "#/components/schemas/RUNNING"
+        - $ref: "#/components/schemas/STOPPING"
+        - $ref: "#/components/schemas/SHUTTING_DOWN"
+        - $ref: "#/components/schemas/TERMINATED"
+        - $ref: "#/components/schemas/UNKNOWN"
+
+    CONTAINERState:
+      title: "ContainerState"
+      description: "State information of a container."
+      type: object
+      discriminator:
+        propertyName: ui
+        mapping:
+          Waiting: "#/components/schemas/WAITING"
+          Running: "#/components/schemas/RUNNING"
+          Terminated: "#/components/schemas/TERMINATED"
+          Unknown: "#/components/schemas/UNKNOWN"
+      oneOf:
+        - $ref: "#/components/schemas/WAITING"
+        - $ref: "#/components/schemas/RUNNING"
+        - $ref: "#/components/schemas/TERMINATED"
+        - $ref: "#/components/schemas/UNKNOWN"
+
+    OVERLAYState:
+      title: "OverlayState"
+      description: "State information of an overlay."
+      type: object
+      discriminator:
+        propertyName: ui
+        mapping:
+          Active: "#/components/schemas/ACTIVE"
+          Inactive: "#/components/schemas/INACTIVE"
+          Unknown: "#/components/schemas/UNKNOWN"
+      oneOf:
+        - $ref: "#/components/schemas/ACTIVE"
+        - $ref: "#/components/schemas/INACTIVE"
+        - $ref: "#/components/schemas/UNKNOWN"
+
+    # States
+    UNKNOWN:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Unknown"
+          pattern: "^Unknown$"
+        color:
+          type: string
+          default: "SECONDARY"
+          pattern: "^SECONDARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    INPROGRESS:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "In Progress"
+          pattern: "^In Progress$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        progress:
+          $ref: "#/components/schemas/PROGRESS"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    ACTIVE:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Active"
+          pattern: "^Active$"
+        color:
+          type: string
+          default: "PRIMARY"
+          pattern: "^PRIMARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    INACTIVE:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Inactive"
+          pattern: "^Inactive$"
+        color:
+          type: string
+          default: "SECONDARY"
+          pattern: "^SECONDARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    ERROR:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Error"
+          pattern: "^Error$"
+        color:
+          type: string
+          default: "ERROR"
+          pattern: "^ERROR$"
+        code:
+          type: string
+          description: "Error code for internal use"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    CREATEINPROGRESS:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Creation In Progress"
+          pattern: "^Creation In Progress$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        progress:
+          $ref: "#/components/schemas/PROGRESS"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    DELETIONINPROGRESS:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Deletion In Progress"
+          pattern: "^Deletion In Progress$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        progress:
+          $ref: "#/components/schemas/PROGRESS"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    RUNNING:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Running"
+          pattern: "^Running$"
+        color:
+          type: string
+          default: "PRIMARY"
+          pattern: "^PRIMARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    IDLE:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Idle"
+          pattern: "^Idle$"
+        color:
+          type: string
+          default: "PRIMARY"
+          pattern: "^PRIMARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    UNDEFINED:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Undefined"
+          pattern: "^Undefined$"
+        color:
+          type: string
+          default: "SECONDARY"
+          pattern: "^SECONDARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    CREATE_IN_PROGRESS:
+      type: object
+      x-go-name: CreateInProgressState
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Creation In Progress"
+          pattern: "^Creation In Progress$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        progress:
+          $ref: "#/components/schemas/PROGRESS"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    DEPLOYED:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Deployed"
+          pattern: "^Deployed$"
+        color:
+          type: string
+          default: "PRIMARY"
+          pattern: "^PRIMARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    PENDING_INSTALL:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Pending Install"
+          pattern: "^Pending Install$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        progress:
+          $ref: "#/components/schemas/PROGRESS"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    PENDING_UPGRADE:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Pending Upgrade"
+          pattern: "^Pending Upgrade$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        progress:
+          $ref: "#/components/schemas/PROGRESS"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    PENDING_ROLLBACK:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Pending Rollback"
+          pattern: "^Pending Rollback$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        progress:
+          $ref: "#/components/schemas/PROGRESS"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    UNINSTALLING:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Uninstalling"
+          pattern: "^Uninstalling$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        progress:
+          $ref: "#/components/schemas/PROGRESS"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    FAILED:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Failed"
+          pattern: "^Failed$"
+        color:
+          type: string
+          default: "ERROR"
+          pattern: "^ERROR$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    DELETE_IN_PROGRESS:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Deletion In Progress"
+          pattern: "^Deletion In Progress$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        progress:
+          $ref: "#/components/schemas/PROGRESS"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    DELETE_FAILED:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Deletion Failed"
+          pattern: "^Deletion Failed$"
+        color:
+          type: string
+          default: "ERROR"
+          pattern: "^ERROR$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    UNKNOWN_VECU:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Unknown vECU"
+          pattern: "^Unknown vECU$"
+        color:
+          type: string
+          default: "SECONDARY"
+          pattern: "^SECONDARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    PENDING:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Pending"
+          pattern: "^Pending$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    SUCCEEDED:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Succeeded"
+          pattern: "^Succeeded$"
+        color:
+          type: string
+          default: "PRIMARY"
+          pattern: "^PRIMARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    WAITING:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Waiting"
+          pattern: "^Waiting$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    # EC2 transitional state: instance is stopping (user or system initiated).
+    # Color TERTIARY — transitioning, not yet at rest.
+    STOPPING:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Stopping"
+          pattern: "^Stopping$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    # EC2 transitional state: TerminateInstances called, instance is being deregistered.
+    # Color TERTIARY — transitioning toward terminated.
+    SHUTTING_DOWN:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Shutting Down"
+          pattern: "^Shutting Down$"
+        color:
+          type: string
+          default: "TERTIARY"
+          pattern: "^TERTIARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    TERMINATED:
+      type: object
+      required:
+        - ui
+      properties:
+        ui:
+          type: string
+          default: "Terminated"
+          pattern: "^Terminated$"
+        color:
+          type: string
+          default: "SECONDARY"
+          pattern: "^SECONDARY$"
+        message:
+          $ref: "#/components/schemas/MESSAGE"
+
+    # defining allowed progress types
+    PROGRESS:
+      oneOf:
+        - $ref: "#/components/schemas/PERCENTAGE"
+        - $ref: "#/components/schemas/STEPS"
+
+    PERCENTAGE:
+      title: "Progress in percentage"
+      type: number
+      minimum: 0.0
+      maximum: 1.0
+      description: "Progress of the state, 0.0 to 1.0"
+
+    STEPS:
+      title: "Progress in steps"
+      type: object
+      description: "Progress of the state, in finished and total steps"
+      required:
+        - finished
+        - total
+      properties:
+        finished:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 1

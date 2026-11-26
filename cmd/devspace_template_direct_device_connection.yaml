@@ -1,0 +1,71 @@
+version: v2beta1
+name: vecu-dev-connect
+
+vars:
+  AUX_NAME: "undefined"
+  VECU_ID: "undefined"
+  WORKSPACE: "/payload/files"
+
+dev:
+{{- range .Partitions }}
+  {{ .Name }}:
+    labelSelector:
+      vecuId: "${VECU_ID}"
+      partitionName: {{ .Name }}
+      partitionType: {{ .Type }}
+{{- if and (ne .Type "bastion") (ne .Name "qnxinstance") }}
+
+    sync:
+    - path: ./syncfile_{{ .Name }}:${WORKSPACE}
+{{- end }}
+
+    ssh:
+      localHostname: "vecu-${AUX_NAME}.{{ .Name }}"
+
+{{- if eq .Name "scandroid" }}
+    ports:
+      - port: 6520
+      - port: "8445:8443"
+    open:
+      - url: https://scandroid-host.local.vsdv:8445/
+
+{{- else if and (eq .Type "android") (ne .Name "scandroid") }}
+    ports:
+      - port: 6520
+
+{{- else if eq .Name "sclinux" }}
+    ports:
+      - port: "8448:8448"
+    open:
+      - url: https://sclinux-host.local.vsdv:8448/
+
+{{- else if eq .Name "qnxinstance" }}
+    ports:
+      - port: 8889
+      - port: 8189
+
+{{- else if eq .Name "tv2qemu" }}
+    ports:
+      - port: 8080
+
+{{- else if eq .Type "bastion" }}
+
+    ports:
+      - port: 3490
+{{- end }}
+{{ end }}
+{{- range .Partitions }}
+{{- if eq .Name "qnxinstance" }}
+commands:
+  ssh-qnxinstance:
+    command: |-
+      ssh vecu-${AUX_NAME}.qnxinstance -t "ssh qnxinstance"
+{{- end }}
+{{- end }}
+
+pipelines:
+  dev:
+    run_default_pipeline dev
+
+  purge:
+    purge_deployments ${VECU_ID}

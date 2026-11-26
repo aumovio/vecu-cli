@@ -1,0 +1,13 @@
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.13"
+pyyaml = "^6.0.3"
+caedge_pytest_plugin = "^2.3.0"
+caedge_pytest_rstreport = "^0.1.0"
+
+[[tool.poetry.source]]
+name = "int-caedge"
+url = "https://eu.artifactory.automotive.cloud/artifactory/api/pypi/ans_xx_pl1_vsdv_composer_pypi_snap_v/simple"
+priority = "primary"

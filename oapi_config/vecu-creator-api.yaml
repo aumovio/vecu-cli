@@ -1,0 +1,2869 @@
+---
+################################################################################
+# 🤖 AI DOCUMENTATION STYLE GUIDE REFERENCE
+################################################################################
+#
+# CRITICAL: This OpenAPI specification serves DUAL PURPOSES:
+#
+#   1. API DOCUMENTATION GENERATION
+#      - Swagger UI, ReDoc, and documentation portals
+#      - Developer-facing API references
+#      - Example code and integration guides
+#
+#   2. CODE GENERATION (SDK & Server Code)
+#      - Client SDKs (Python, TypeScript, JavaScript, etc.)
+#      - Server stubs and route definitions
+#      - Request/Response validation schemas
+#      - Generated docstrings and comments
+#
+#   ⚠️  CONSEQUENCE: Documentation quality directly affects generated code quality!
+#       - Poor summaries → confusing SDK method names
+#       - Missing examples → developers don't know how to use the API
+#       - Incomplete schemas → validation failures at runtime
+#       - Inconsistent patterns → unpredictable SDK behavior
+#
+# IMPORTANT: When analyzing, modifying, or extending this specification, refer to:
+#
+#   FILE: ./DOCUMENTATION_STYLE_GUIDE.md (in this directory)
+#
+#   SCOPE: Defines the expected format, structure, and conventions for:
+#   - Endpoint descriptions and summaries
+#   - Response documentation patterns
+#   - Security/RBAC role specifications
+#   - Parameter documentation
+#   - Example values and validation rules
+#   - Consistency across all API endpoints
+#
+#   PATTERN BASELINE: System-endpoints (/healthcheck, /v1/info, /monitor, etc.)
+#   USE CASE: Documentation of new tags or endpoint extensions
+#
+#   AI KEYWORDS FOR PATTERN RECOGNITION:
+#   - Consistency Model
+#   - Schema Validation
+#   - Few-Shot Learning Examples
+#   - Context Preservation
+#   - DRY Principle (component reusability via $ref)
+#   - Semantic Consistency (terminology alignment)
+#
+#   RULE SETS:
+#   ✓ Response descriptions: "HTTP-Code: Status-Text: Specific-Outcome"
+#   ✓ All examples must be realistic (ISO 8601 timestamps, actual values)
+#   ✓ Security sections: NEW roles first, LEGACY with comments
+#   ✓ Parameters: Each has description + realistic example
+#   ✓ Error responses: Reference #/components/responses/ (DRY)
+#
+#   ⚠️  CRITICAL YAML SYNTAX RULE:
+#   ✓ Multiline description blocks MUST have empty line immediately after "|"
+#   ✓ Pattern: description: |\n\n   [content starts here]
+#   ✓ This is required for proper YAML parsing and readability
+#
+################################################################################
+# yaml-language-server: $schema=https://spec.openapis.org/oas/3.0/schema/2024-10-18
+openapi: 3.0.0
+
+info:
+  title: "vECU Creator Backend API"
+  # yamllint disable rule:line-length
+  description: |
+    # vECU Creator API
+
+    API for managing virtual ECUs (vECUs) and virtual machines in the CAEdge platform.
+
+    ---
+
+    ## 📋 Versioning
+
+    This API uses **semantic versioning** (MAJOR.MINOR.PATCH):
+    - **MAJOR** ↑ Breaking changes (e.g., 1.0.0 → 2.0.0)
+    - **MINOR** ↑ New backwards-compatible features (e.g., 1.0.0 → 1.1.0)
+    - **PATCH** ↑ Bug fixes (e.g., 1.0.0 → 1.0.1)
+
+    > ⚠️ **Version updates are mandatory**: API file changes without version updates will be rejected by PR checks.
+    > See [Versioning Guidelines](https://jenkins-lake-mueritz.cmo.aws.automotive.cloud/job/vSDV%20Composer/job/vsdv-composer-doc/job/main/Documentation_20internal/internal/vecu-creator/platform/identity-and-access-management/versioning-guidelines/index.html)
+    > (internal only)
+    ---
+
+    ## 🔐 Authorization (RBAC)
+
+    All endpoints enforce **role-based access control**. Each endpoint specifies required roles in the security section.
+
+    **Available Roles:**
+    - `projectmanager` - Full project access including quota management
+    - `admin` - Configuration and resource management
+    - `user` - Standard user access
+    - Public endpoints - No authentication required
+
+    > 📖 See [Roles & Permission Mapping](https://jenkins-lake-mueritz.cmo.aws.automotive.cloud/job/vSDV%20Composer/job/vsdv-composer-doc/job/main/Documentation_20internal/internal/vecu-creator/platform/identity-and-access-management/roles-permission-mapping/index.html) for details
+
+    ---
+
+    ## 🗜️ Compression
+
+    This API supports **GZip compression** for response payloads:
+    ```
+    Accept-Encoding: gzip
+    ```
+    Include this header to receive compressed responses for improved performance.
+
+  # yamlint enable rule:line-length
+  version: 1.2.23
+servers:
+  - url: "https://127.0.0.1:{port}/{basePath}"
+    variables:
+      basePath:
+        default: "api/docs"
+      port:
+        default: "8000"
+paths:
+  /{requestpath}:
+    options:
+      tags:
+        - "CORS"
+      summary: "Temporary CORS preflight request for all path in the API. To be replaced by specific OPTIONS endpoints."
+      parameters:
+        - name: "requestpath"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+          description: "The path to request options"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+  /healthcheck:
+    get:
+      tags:
+        - "System"
+      summary: "Health check endpoint"
+      description: |
+
+        Retrieves the current health status of the vECU Creator API service.
+        This endpoint is useful for monitoring application availability and can be used
+        by load balancers to determine if the service is operational.
+
+        **Role Requirements:** Public endpoint (no authentication required)
+      responses:
+        "200":
+          description: "OK: Service is operational and responding normally"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/HealthCheckResponse"
+              example:
+                status: "healthy"
+                version: "1.2.0"
+                uptime: "5 days, 3 hours, 42 minutes"
+                timestamp: "2026-02-18T14:30:00Z"
+        "503":
+          description: "Service Unavailable: service is temporarily unavailable or degraded"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/HealthCheckResponse"
+              example:
+                status: "degraded"
+                uptime: "2 hours, 15 minutes"
+                timestamp: "2026-02-18T14:25:00Z"
+                error: "Database connection pool exhausted"
+  /v1/serviceinfo:
+    get:
+      tags:
+        - "System"
+      summary: "Fetch the service info and related metadata like Keycloak URL, client id, etc."
+      description: |
+
+        Retrieves service configuration information required for authentication and integration.
+        This includes Keycloak URLs, OAuth2 client IDs, and authentication type configuration.
+
+        **Role Requirements:** Public endpoint (no authentication required)
+      responses:
+        "200":
+          description: "OK: Service information retrieved successfully"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/ServiceInfoResponse"
+              example:
+                keycloak_url: "https://keycloak.platform.example.com/auth"
+                client_id: "vecu-creator-frontend"
+                cli_client_id: "vecu-creator-cli"
+                scope: "openid profile email offline_access"
+                auth_type: "VSDV_KEYCLOAK"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "Service Information not found"
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/info:
+    get:
+      tags:
+        - "System"
+      summary: "Fetch the information displayed in the UI"
+      description: |
+
+        Retrieves UI announcements and informational messages for currently logged-in users.
+        Messages include important system notifications, maintenance alerts, and project-specific
+        information.
+
+        **Role Requirements:** All authenticated users can view announcements
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      responses:
+        "200":
+          description: "OK: Information retrieved successfully"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/InfoResponse"
+              example:
+                message: "System maintenance scheduled for 2026-02-20 from 22:00 to 23:30 UTC. Services will be unavailable during this window."
+                projectId: "proj-001"
+                projectName: "Automotive-Labs"
+        "404":
+          description: "Not Found: requested information does not exist"
+          $ref: "#/components/responses/NotFound"
+        "500":
+          description: "Internal Server Error: failed to retrieve information"
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - "System"
+      summary: "Create a new message to be displayed in UI"
+      description: |
+
+        Creates a new announcement message to be displayed to all users in the UI.
+        Messages are validated for format and length. Administrator approval may be
+        required in some configurations.
+
+        **Validation Rules:**
+        - Message length: 10-1000 characters
+        - Allowed characters: alphanumeric, hyphens, plus, underscore, period, comma, colon, semicolon,
+          exclamation, question mark, at-sign, slash, hash, ampersand,
+          equals, percent, square brackets, and space
+
+        **Role Requirements:** Only `admin` and `projectmanager` can manage announcements
+      security:
+        - admin: []
+        - projectmanager: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - message
+              properties:
+                message:
+                  type: string
+                  maxLength: 1000
+                  minLength: 10
+                  pattern: '^[a-zA-Z0-9+_.,:;!?@/#&=%?\[\]\- \n]+$'
+                  example: "New API version 1.2.0 released with exciting features and improvements! Check the release notes for details."
+            example:
+              message: "New API version 1.2.0 released with exciting features and improvements! Check the release notes for details."
+      responses:
+        "201":
+          description: "Created: announcement successfully created and will be displayed to users"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/InfoResponse"
+              example:
+                message: "API maintenance scheduled for tonight from 02:00-04:00 UTC. Please plan accordingly."
+                projectId: "proj-001"
+                projectName: "Automotive-Labs"
+        "400":
+          description: "Bad Request: invalid message format or validation failed"
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          description: "Internal Server Error: failed to create announcement"
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags:
+        - "System"
+      summary: "Delete the information displayed in the UI"
+      description: |
+
+        Removes the current announcement message from being displayed to users.
+        This will immediately hide any active system announcements from the UI.
+
+        **Role Requirements:** Only `admin` and `projectmanager` can manage announcements
+      security:
+        - admin: []
+        - projectmanager: []
+      responses:
+        "204":
+          description: "No Content: announcement successfully deleted"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+        "500":
+          description: "Internal Server Error: failed to delete announcement"
+          $ref: "#/components/responses/InternalError"
+  /monitor:
+    get:
+      tags:
+        - "System"
+      summary: "Get a static monitor for the status of the vECU devices."
+      description: |
+
+        Serves a static HTML dashboard with real-time monitoring information about all vECU devices.
+        This includes device status, resource utilization, and operational metrics. The dashboard
+        auto-refreshes at regular intervals.
+
+        **Role Requirements:** Technical endpoint for system monitoring (requires projectmanager or admin role)
+      security:
+        - projectmanager: []
+        - admin: []
+      responses:
+        "200":
+          description: "OK: Static HTML dashboard page served successfully with live monitoring data"
+          headers:
+            Content-Type:
+              schema:
+                type: "string"
+                example: "text/html"
+            Cache-Control:
+              schema:
+                type: "string"
+                example: "no-cache, must-revalidate"
+          content:
+            text/html:
+              schema:
+                type: "string"
+                example: "<html><head><title>vECU Monitor</title><link rel='stylesheet' href='/app/static/style.css'></head><body><div id='dashboard'></div><script src='/app/static/script.js'></script></body></html>"
+        "404":
+          description: "Not Found: static monitor page not found"
+          $ref: "#/components/responses/NotFound"
+        "500":
+          description: "Internal Server Error: failed to serve monitor page"
+          $ref: "#/components/responses/InternalError"
+  /v1/whoami:
+    get:
+      tags:
+        - "System"
+      summary: "Get information about the current user."
+      description: |
+
+        Returns detailed information about the currently authenticated user, including identity details,
+        assigned roles, group memberships, and project access permissions. This is used by frontend
+        applications to display user profile information and determine available features and permissions.
+
+        **Role Requirements:** All authenticated users can access their own information
+      security:
+        - default: []
+        - user: []
+        - admin: []
+        - projectmanager: []
+      responses:
+        "200":
+          description: "OK: User information retrieved successfully"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/WhoAmIResponse"
+              example:
+                name: "Max Mueller"
+                email: "max.mueller@automotive.cloud"
+                given_name: "Max"
+                family_name: "Mueller"
+                preferred_username: "mmueller"
+                subject: "f4b2d3e4-a5c6-4d8e-9f1a-2b3c4d5e6f7a"
+                project: "automotive-labs"
+                tenant: "caedge-prod"
+                roles:
+                  - "admin"
+                  - "user"
+                groups:
+                  - "automotive-team"
+                  - "embedded-systems"
+                allowed: true
+        "403":
+          description: "Forbidden: user authenticated but not allowed to access this project"
+          $ref: "#/components/responses/Forbidden"
+        "401":
+          description: "Unauthorized: authentication credentials missing, invalid, or session expired"
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          description: "Internal Server Error: failed to retrieve user information"
+          $ref: "#/components/responses/InternalError"
+  /v1/versioninfo:
+    get:
+      tags:
+        - "System"
+      summary: "Get version information of vECU Creator and its components"
+      description: |
+
+        Returns detailed version information about the vECU Creator backend, frontend, and API specification.
+        This includes semantic versioning information that helps ensure compatibility between client and
+        server versions.
+
+        **Role Requirements:** Public endpoint (default access role can view the information)
+      security:
+        - default: []
+      responses:
+        "200":
+          description: "OK: Version information retrieved successfully"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/VersionInfoResponse"
+              example:
+                backendversion: "1.2.0"
+                vecucreatorversion: "1.2.0"
+                apiversion: "1.2.0"
+        "401":
+          description: "Unauthorized: authentication required in secure environments"
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          description: "Internal Server Error: failed to retrieve version information"
+          $ref: "#/components/responses/InternalError"
+  /v1/secret:
+    post:
+      tags:
+        - "Secret management"
+      summary: "Create a new secret in kubernetes k8s namespace"
+      description: |
+        Role Requirements: Only `admin` and `projectmanager` can create secrets.
+      security:
+        - admin: []
+        - projectmanager: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "vecu-schema.yaml#/components/schemas/CreateUpdateSecretRequest"
+      responses:
+        "201":
+          description: "Secret created and redeployment triggered"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/CreateSecretResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    get:
+      tags:
+        - "Secret management"
+      summary: "Get the existing secret list in k8s namespace"
+      description: |
+        Role Requirements: Only `admin` and `projectmanager` can view secrets.
+      security:
+        - admin: []
+        - projectmanager: []
+      responses:
+        "200":
+          description: "OK: Secret list retrieved successfully"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/ListSecretResponse"
+              example:
+                - secretName: "my-registry-secret"
+                  createdAt: "2026-01-15T10:30:00Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      tags:
+        - "Secret management"
+      summary: "Update a secret in kubernetes k8s namespace"
+      description: |
+        Role Requirements: Only `admin` and `projectmanager` can update secrets.
+      security:
+        - admin: []
+        - projectmanager: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "vecu-schema.yaml#/components/schemas/CreateUpdateSecretRequest"
+      responses:
+        "200":
+          description: "Secret updated and redeployment triggered"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/UpdateSecretResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags:
+        - "Secret management"
+      summary: "Delete the secret in k8s namespace"
+      description: |
+        Role Requirements: Only `admin` and `projectmanager` can delete secrets.
+      security:
+        - admin: []
+        - projectmanager: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "vecu-schema.yaml#/components/schemas/DeleteSecretRequest"
+      responses:
+        "204":
+          description: "Secret deleted successfully"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/{requestpath}:
+    options:
+      tags:
+        - "System"
+      summary: 'CORS preflight requests for all endpoints on level "/v1/"'
+      description: |
+
+        Handles Cross-Origin Resource Sharing (CORS) preflight OPTIONS requests for all v1 API endpoints.
+        This is an automatic protocol used by web browsers to determine if they are allowed to make
+        cross-origin requests to the API.
+
+        **Role Requirements:** Public endpoint (no authentication required for CORS preflight)
+      parameters:
+        - name: "requestpath"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+          description: "The path to request options"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "204":
+          description: "No Content"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/vecu-access-token:
+    get:
+      tags:
+        - "vECU Auth"
+      summary: "Get a temporary access token for the k8s namespace in the cluster."
+      description: |
+
+        **Role Requirements:** All roles can access vECU resources.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      responses:
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "200":
+          description: "Request accepted"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/AccessTokenResponse"
+
+  /v1/vecu-quota:
+    get:
+      tags:
+        - "vECU Auth"
+      summary: "Get the quota of vECUs that can be used."
+      description: |
+
+        **Role Requirements:** All roles can view quotas.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      responses:
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "200":
+          description: "Request accepted"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/QuotaResponse"
+
+  /v1/vecu:
+    post:
+      tags:
+        - "vECU"
+      summary: "Create a new vECU instance."
+      description: |
+
+        **Role Requirements:** All roles can manage vECUs.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "vecu-schema.yaml#/components/schemas/CreateVECUObject"
+      responses:
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "202":
+          description: "vECU creation request accepted"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/CreateVECUObjectResponse"
+
+    get:
+      tags:
+        - "vECU"
+      summary: "Get a list of deployed vECUs with status details for each one."
+      description: |
+
+        **Role Requirements:** All roles can manage vECUs.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      responses:
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "200":
+          description: "Accepted"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/ListVECUResponse"
+
+    delete:
+      tags:
+        - "vECU"
+      summary: "Bulk delete for a list of vECUs."
+      description: |
+
+        **Role Requirements:** All roles can manage vECUs.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "vecu-schema.yaml#/components/schemas/DeleteListObject"
+        required: true
+      responses:
+        "207":
+          description: "Triggering deletion of vECU instances successful"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/DeleteListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/vm:
+    post:
+      tags:
+        - "VM Management"
+      summary: "Create a new VM instance"
+      description: |
+
+        Creates a new VM instance. Supports creation from stored configuration template.
+        Request is processed asynchronously - returns immediately with tracking ID.
+
+        **Role Requirements:** All authenticated users can create VM instances
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - configName
+                - displayName
+              properties:
+                configName:
+                  type: string
+                  pattern: "^[a-z0-9-_]+$"
+                  maxLength: 60
+                  description: "Name of the VM configuration to use"
+                  example: "ubuntu-20-04-base"
+                configVersion:
+                  type: string
+                  description: "Version of the configuration (optional, uses latest if not specified)"
+                  example: "1.0.0"
+                displayName:
+                  type: string
+                  maxLength: 100
+                  description: "User-friendly display name for the VM"
+                  example: "my-test-vm"
+                overrides:
+                  type: object
+                  description: |
+                    Parameter overrides for this specific VM instance (optional).
+
+                    **Supported Properties:**
+                    - `tags` (object): Additional EC2 tags to apply (merged with config defaults)
+                      Example: `{"Environment": "prod", "Owner": "devops"}`
+                    - `instanceType` (string): Override EC2 instance type (e.g., "t3.xlarge", "m5.large")
+                      Must be valid for selected AMI
+                    - `volumes` (object): Volume size overrides by device name (volumeSize only)
+                      Example: `{"/dev/xvda": {"volumeSize": 100}, "/dev/xvdb": {"volumeSize": 200}}`
+
+                      **Volume Properties:**
+                      - `volumeSize` (integer): Size in GB (10-1000 GB required)
+
+                      Device names must exist in the Launch Template's BlockDeviceMappings
+                  example:
+                    tags:
+                      Environment: "prod"
+                      Owner: "devops"
+                    instanceType: "t3.xlarge"
+                    volumes:
+                      /dev/xvda:
+                        volumeSize: 100
+            example:
+              configName: "ubuntu-20-04-base"
+              configVersion: "1.0.0"
+              displayName: "my-test-vm"
+              overrides:
+                tags:
+                  Environment: "prod"
+                instanceType: "t3.xlarge"
+                volumes:
+                  /dev/xvda:
+                    volumeSize: 100
+                  /dev/xvdb:
+                    volumeSize: 200
+      responses:
+        "202":
+          description: "Accepted: VM creation request queued for asynchronous processing with unique tracking ID"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vm-schema.yaml#/components/schemas/CreateVMObjectResponse"
+              example:
+                status: "queued"
+                vmId: "i-0abcd1234efgh5678"
+                message: "VM creation queued"
+        "400":
+          description: "Bad Request: invalid configuration or missing required fields"
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: "Unauthorized: authentication credentials missing or invalid"
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "Forbidden: insufficient permissions to create VMs"
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "Not Found: requested VM configuration does not exist"
+          $ref: "#/components/responses/NotFound"
+        "500":
+          description: "Internal Server Error: failed to create VM instance"
+          $ref: "#/components/responses/InternalError"
+
+    get:
+      tags:
+        - "VM Management"
+      summary: "List VM instances with status details"
+      description: |
+
+        Retrieves list of all VM instances with current status, connectivity, and scheduling information.
+
+        **Role Requirements:** All authenticated users can list their VM instances
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      responses:
+        "200":
+          description: "OK: VM list returned successfully with full status details for each instance"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/ListvmResponse"
+              example:
+                - vmId: "i-0abcd1234efgh5678"
+                  name: "my-test-vm"
+                  status: "running"
+                  statusDetails: "Vm is running"
+                  startedAt: "2025-01-08T14:30:45"
+                  estimatedStop: "2025-01-08T16:00:00"
+                  ipAddress: "100.64.0.1"
+                  username: "ec2-user"
+                  connectionUrl: "https://remote-connect-dev.example.com/"
+                  vmVersion: "v1.0.0"
+                  vmType: "testing-vm"
+        "400":
+          description: "Bad Request: invalid request parameters"
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: "Unauthorized: authentication credentials missing or invalid"
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "Forbidden: insufficient permissions to list VMs"
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          description: "Internal Server Error: failed to retrieve VM list"
+          $ref: "#/components/responses/InternalError"
+
+    delete:
+      tags:
+        - "VM Management"
+      summary: "Delete multiple VM instances (bulk operation)"
+      description: |
+
+        Deletes multiple VM instances with per-instance results (207 Multi-Status).
+
+        **Role Requirements:** All authenticated users can delete VM instances
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - vmIds
+              properties:
+                vmIds:
+                  type: array
+                  items:
+                    type: string
+                    pattern: "^i-[a-f0-9]{17}$"
+                  minItems: 1
+                  description: "List of VM IDs to delete"
+                  example: ["i-0abcd1234efgh5678"]
+                force:
+                  type: boolean
+                  default: false
+                  description: "Force deletion even if VM is in use"
+                deleteEBS:
+                  type: boolean
+                  default: true
+                  description: "Delete associated EBS volumes"
+                deleteSecurityGroups:
+                  type: boolean
+                  default: false
+                  description: "Delete associated security groups if unused"
+            example:
+              vmIds:
+                - "i-0abcd1234efgh5678"
+                - "i-0fedcba9876543210"
+              force: false
+              deleteEBS: true
+              deleteSecurityGroups: false
+      responses:
+        "207":
+          description: "Multi-Status: bulk deletion requests processed with per-VM success/failure results"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vm-schema.yaml#/components/schemas/DeleteVMListResponse"
+              example:
+                deleted:
+                  - "i-0abcd1234efgh5678"
+                failed:
+                  - vmId: "i-0fedcba9876543210"
+                    reason: "Instance not found"
+        "400":
+          description: "Bad Request: invalid VM IDs or malformed request"
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: "Unauthorized: authentication credentials missing or invalid"
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "Forbidden: insufficient permissions to delete VMs"
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          description: "Internal Server Error: failed to process bulk deletion"
+          $ref: "#/components/responses/InternalError"
+
+  /v1/vm/{vmId}:
+    delete:
+      tags:
+        - "VM Management"
+      summary: "Delete a VM instance"
+      description: |
+
+        Deletes a single VM instance. Request is queued asynchronously (202 Accepted).
+
+        **Role Requirements:** All authenticated users can delete VM instances
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: "vmId"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VmId"
+          description: "The VM instance ID"
+          example: "i-0abcd1234efgh5678"
+        - name: "force"
+          in: "query"
+          required: false
+          schema:
+            type: boolean
+          description: "Force deletion even if VM is in use"
+      responses:
+        "202":
+          description: "Accepted: VM deletion request queued for asynchronous processing"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/vmCommandResponse"
+              example:
+                status: "PENDING"
+                message: "Deletion of VM i-0abcd1234efgh5678 enqueued for asynchronous processing"
+                vmId: "i-0abcd1234efgh5678"
+                name: "my-vm-instance"
+        "400":
+          description: "Bad Request: invalid VM ID format"
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: "Unauthorized: authentication credentials missing or invalid"
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "Forbidden: insufficient permissions to delete VMs"
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "Not Found: specified VM does not exist"
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: "Conflict: VM has termination protection enabled"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/ErrorResponse"
+              example:
+                errorcode: "409"
+                message: "VM i-0abcd1234efgh5678 has termination protection enabled. Use force=true to override."
+        "500":
+          description: "Internal Server Error: failed to process VM deletion"
+          $ref: "#/components/responses/InternalError"
+
+    get:
+      tags:
+        - "VM Management"
+      summary: "Get VM instance details"
+      description: |
+
+        Retrieves detailed status, connectivity, and lifecycle information for a specific VM instance.
+
+        **Role Requirements:** All authenticated users can view their VM details
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: "vmId"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VmId"
+          description: "The VM instance ID"
+          example: "i-0abcd1234efgh5678"
+      responses:
+        "200":
+          description: "OK: VM instance details and current status returned successfully"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/VmStatusResponse"
+              example:
+                vmId: "i-0abcd1234efgh5678"
+                name: "my-test-vm"
+                status: "running"
+                statusDetails: "Vm is running"
+                connectionUrl: "https://remote-connect-dev.example.com/"
+                ipAddress: "100.64.0.1"
+                username: "ec2-user"
+                vmVersion: "v1.0.0"
+                vmType: "testing-vm"
+                startedAt: "2025-01-08T14:30:45"
+                estimatedStop: "2025-01-08T16:00:00"
+        "400":
+          description: "Bad Request: invalid VM ID format"
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: "Unauthorized: authentication credentials missing or invalid"
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "Forbidden: insufficient permissions to view VM details"
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "Not Found: specified VM does not exist"
+          $ref: "#/components/responses/NotFound"
+        "500":
+          description: "Internal Server Error: failed to retrieve VM status"
+          $ref: "#/components/responses/InternalError"
+    put:
+      tags:
+        - "VM Management"
+      summary: "Control VM instance (start, stop, schedule, termination protection)"
+      description: |
+
+        Controls VM instance: start, stop, schedule tasks, or manage termination protection.
+
+        **Commands:**
+        - `start`: Start stopped VM instance
+        - `stop`: Stop running VM instance
+        - `refresh`: Refresh remote access connection (RDP)
+        - `schedule`: Set/extend/cancel scheduled start/stop tasks (requires task parameter)
+        - `protect`: Enable/disable termination protection (requires task=enable or task=disable)
+
+        All commands execute asynchronously (202 Accepted).
+
+        **Role Requirements:** All authenticated users can control VM instances
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: "vmId"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VmId"
+          description: "The VM instance ID"
+          example: "i-0abcd1234efgh5678"
+        - name: "cmd"
+          in: "query"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VmCmdParameter"
+          description: "Command to execute"
+          example: "start"
+        - name: "task"
+          in: "query"
+          required: false
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VmTaskParameter"
+          description: |
+            Task parameter for cmd-specific operations.
+
+            **Conditionally Required:**
+            - When `cmd=schedule`: REQUIRED - Use [start, stop, extend, cancel]
+            - When `cmd=protect`: REQUIRED - Use [enable, disable]
+            - When `cmd=start|stop|refresh`: NOT required
+
+            Returns 400 Bad Request if required for the given cmd and not provided.
+          example: "stop"
+        - name: "time"
+          in: "query"
+          required: false
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VmTimeParameter"
+          description: "Time parameter (required for task=start/stop/extend)"
+          example: "in:2h"
+      responses:
+        "202":
+          description: "Accepted: VM control command queued for asynchronous processing"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/vmCommandResponse"
+              example:
+                status: "queued"
+                vmId: "i-0abcd1234efgh5678"
+                message: "Start request queued"
+        "207":
+          description: "Multi-Status: control command accepted with per-VM results"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/vmListCommandResponse"
+              example:
+                - vmId: "i-0abcd1234efgh5678"
+                  status: "queued"
+                  message: "Start request queued"
+        "400":
+          description: "Bad Request: invalid command parameters or missing required fields"
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: "Unauthorized: authentication credentials missing or invalid"
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "Forbidden: insufficient permissions to control VMs"
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "Not Found: specified VM does not exist"
+          $ref: "#/components/responses/NotFound"
+        "500":
+          description: "Internal Server Error: failed to execute VM command"
+          $ref: "#/components/responses/InternalError"
+    options:
+      tags:
+        - "VM Management"
+      summary: "CORS preflight for VM operations"
+      parameters:
+        - name: "vmId"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VmId"
+          description: "The VM instance ID"
+          example: "i-0abcd1234efgh5678"
+      responses:
+        "200":
+          description: "OK: CORS preflight successful"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+        "204":
+          description: "No Content: CORS preflight succeeded"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+        "401":
+          description: "Unauthorized: authentication credentials missing or invalid"
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "Forbidden: insufficient permissions for VM operations"
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          description: "Internal Server Error: CORS preflight processing failed"
+          $ref: "#/components/responses/InternalError"
+
+  /v1/vecu/{vecuIdOrName}:
+    options:
+      tags:
+        - "vECU"
+      summary: "CORS preflight request for vECU operations"
+      parameters:
+        - name: "vecuIdOrName"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VecuIdOrName"
+          description: "The vECU instance ID or display name"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "204":
+          description: "No Content"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags:
+        - "vECU"
+      summary: "Delete a vECU instance"
+      description: |
+
+        **Role Requirements:** All roles can manage vECUs.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: "vecuIdOrName"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VecuIdOrName"
+          description: "The vECU instance ID or display name"
+          example: "vecu-test-a1b2"
+        - name: "force"
+          in: "query"
+          required: false
+          schema:
+            type: string
+          description: "Force deletion even if some steps fail"
+          example: "true"
+      responses:
+        "202":
+          description: "Accepted"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/CommandResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    get:
+      tags:
+        - "vECU"
+      summary: "Get vECU instance status and details"
+      description: |
+
+        **Role Requirements:** All roles can manage vECUs.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: "vecuIdOrName"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VecuIdOrName"
+          description: "The vECU instance ID or display name"
+          example: "vecu-test-a1b2"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/VECUStatusResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      tags:
+        - "vECU"
+      summary: "Control vECU instance: start, stop, or manage scheduled tasks"
+      description: |
+
+        **Available Commands:**
+
+        - `start` - Start the vECU or specified partitions
+        - `stop` - Stop the vECU or specified partitions
+        - `schedule` - Manage scheduled tasks (requires `task` and `time` parameters)
+          - `task=start` - Schedule vECU startup
+          - `task=stop` - Schedule vECU shutdown
+          - `task=extend` - Extend shutdown time
+          - `task=cancel` - Cancel scheduled shutdown
+          - `time` parameter format:
+            - for `start` and `stop` task: when to execute the task
+              - Absolute time: ISO 8601 format (e.g., `2024-12-31T23:59:00Z`)
+              - Relative time: Duration from now (e.g., `in:2h` for 2 hours from now)
+              - Frequency: For recurring tasks (e.g., `every:1d@20:00` for every day at 8 PM`)
+            - for `extend` task, `time` indicates how much to extend (e.g., `1h` to extend by 1 hour)
+
+        **Role Requirements:** All roles can manage vECUs.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: "vecuIdOrName"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VecuIdOrName"
+          description: "The vECU instance ID or display name"
+          example: "vecu-test-a1b2"
+        - name: "cmd"
+          in: "query"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/CmdParameter"
+          description: "Command to execute"
+          example: "start"
+        - name: "task"
+          in: "query"
+          required: false
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VecuTaskParameter"
+          description: "Task type (required only when cmd=schedule)"
+          example: "stop"
+        - name: "time"
+          in: "query"
+          required: false
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VecuTimeParameter"
+          description: "Time parameter (required for task=start/stop/extend)"
+          example: "in:2h"
+      requestBody:
+        description: "Optional list of partitions to start or stop. Empty body means all partitions."
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - partitions
+              properties:
+                partitions:
+                  type: array
+                  items:
+                    $ref: "vecu-schema.yaml#/components/schemas/PartitionName"
+        required: false
+      responses:
+        "202":
+          description: "Command accepted and will be executed"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/VecuCommandResponse"
+        "207":
+          description: "Multi-status response for partition operations"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/ListCommandResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/vecu/{vecuIdOrName}/config:
+    get:
+      tags:
+        - "vECU"
+      summary: "Get the stored configuration and partition snapshot of a vECU instance"
+      description: |
+
+        Returns the configuration and partition data (snapshot YAML) that was
+        captured when the vECU instance was created, together with the vECU
+        metadata (vecuId, displayName, createdAt).
+
+        **Role Requirements:** All roles can manage vECUs.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: "vecuIdOrName"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VecuIdOrName"
+          description: "The vECU instance ID or display name"
+          example: "vecu-test-a1b2"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/VECUConfigResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/vecus/{vecuIdOrName}/partitions/{partitionName}:
+    get:
+      tags:
+        - "vECU"
+      summary: "Get the status of a specific partition of a vECU instance"
+      description: |
+        Role Requirements: All roles can manage vECUs.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: "vecuIdOrName"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VecuIdOrName"
+          description: "The vECU display name"
+          example: "vecu-test-a1b2"
+        - name: "partitionName"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/PartitionName"
+          description: "The name of the partition to query"
+          example: "acoos"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/PartitionDetailsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/vecu/{vecuIdOrName}/{partition}:
+    options:
+      tags:
+        - "vECU"
+      summary: "CORS preflight request for partition operations"
+      parameters:
+        - name: "vecuIdOrName"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VecuIdOrName"
+          description: "The vECU instance ID or display name"
+        - name: "partition"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/PartitionName"
+          description: "The name of the partition"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "204":
+          description: "No Content"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    put:
+      tags:
+        - "vECU"
+      summary: "Control a specific partition of a vECU instance"
+      description: |
+        Trigger a control command on a single vECU partition.
+
+        Supported commands:
+        - `start`: bring the partition up
+        - `stop`: bring the partition down
+        - `restart`: stop then automatically start the partition as a single
+          async background task. If the partition is already stopped, `restart`
+          behaves like `start` (idempotent). The endpoint returns immediately;
+          the caller must poll the partition/vECU status for the final state.
+
+        The endpoint returns `409 Conflict` when the vECU is in a transitional
+        state (e.g. another command is still in progress).
+
+        **Role Requirements:** All roles can manage vECUs.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: "vecuIdOrName"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/VecuIdOrName"
+          description: "The vECU instance ID or display name"
+          example: "vecu-test-a1b2"
+        - name: "partition"
+          in: "path"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/PartitionName"
+          description: "The name of the partition to control"
+          example: "acoos"
+        - name: "cmd"
+          in: "query"
+          required: true
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/CmdParameter"
+          description: "Command to execute on the partition"
+          example: "start"
+      responses:
+        "202":
+          description: "Partition command accepted"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/CommandResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/quota:
+    get:
+      tags:
+        - "Quota management"
+      summary: "Get all the quotas currently set."
+      description: |
+
+        **Role Requirements:** All roles can view quotas.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/ListGetQuotasResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+    put:
+      tags:
+        - "Quota management"
+      summary: "Update the default quota for a vecu configuration and the quota for the creation of custom vECUs"
+      description: |
+
+        **Role Requirements:** Only `admin` and `projectmanager` can manage project quotas.
+      security:
+        - admin: []
+        - projectmanager: []
+      requestBody:
+        description: "The defaultQuotaForVecuConfigs and quotaForCustomConfigurationVecus parameters."
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - defaultQuotaForVecuConfigs
+                - quotaForCustomConfigurationVecus
+              properties:
+                defaultQuotaForVecuConfigs:
+                  $ref: "vecu-schema.yaml#/components/schemas/QuotaValue"
+                quotaForCustomConfigurationVecus:
+                  $ref: "vecu-schema.yaml#/components/schemas/QuotaValue"
+      responses:
+        "200":
+          description: "Quotas updated successfully"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/PutDefaultQuotasResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+    options:
+      tags:
+        - "Quota management"
+      summary: "CORS preflight request"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "204":
+          description: "No Content"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/quota/{configName}:
+    get:
+      tags:
+        - "Quota management"
+      summary: "Get the quota currently set for this vecu configuration."
+      description: |
+
+        **Role Requirements:** All roles can view quotas.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/GetQuotaResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      tags:
+        - "Quota management"
+      summary: "Update the quota for this vecu configuration"
+      description: |
+
+        **Role Requirements:** Only `admin` and `projectmanager` can manage project quotas.
+      security:
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+      requestBody:
+        description: "The quotaForThisVecuConfig parameter."
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - quotaForThisVecuConfig
+              properties:
+                quotaForThisVecuConfig:
+                  $ref: "vecu-schema.yaml#/components/schemas/QuotaValue"
+      responses:
+        "200":
+          description: "Quota updated successfully"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/PutQuotaResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+    options:
+      tags:
+        - "Quota management"
+      summary: "CORS preflight request"
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+          description: "The name of the configuration"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "204":
+          description: "No Content"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/vecu-config:
+    post:
+      tags:
+        - "vECU Config"
+      summary: "Create a new configuration"
+      description: |
+
+        **Role Requirements:** `admin` and `projectmanager` can publish vECU configurations.
+      security:
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: configName
+          in: query
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+          description: "The name of the configuration"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "config-schema.yaml#/components/schemas/UploadConfigResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+    get:
+      tags:
+        - "vECU Config"
+      summary: "Get available releases and configurations"
+      description: |
+
+        **Role Requirements:** All roles can view configurations.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "config-schema.yaml#/components/schemas/ListVECUConfigResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/vecu-config/{configName}:
+    options:
+      tags:
+        - "vECU Config"
+      summary: "CORS preflight request"
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+          description: "The name of the configuration"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "204":
+          description: "No Content"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    get:
+      tags:
+        - "vECU Config"
+      summary: "Retrieve details of a specific configuration"
+      description: |
+
+        **Role Requirements:** Only `admin` and `projectmanager` can view this configuration.
+      security:
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+          description: "The name of the configuration"
+        - name: version
+          in: query
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/Version"
+          description: "The version of the configuration"
+      responses:
+        "200":
+          description: "Configuration file retrieved successfully"
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                example: "attachment; filename=config.yaml"
+          content:
+            application/x-yaml:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+    put:
+      tags:
+        - "vECU Config"
+      summary: "Update a configuration"
+      description: |
+
+        **Role Requirements:** Only `admin` and `projectmanager` can publish vECU configurations.
+      security:
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: "Configuration updated successfully"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              example:
+                configName: "default-1-4-0"
+                versions:
+                  - description: "Update with latest release"
+                    releaseDate: "2025-02-01T12:00:00Z"
+                    version: "1.2.0"
+              schema:
+                # $ref: "config-schema.yaml#/components/schemas/UpdateConfigResponse"
+                type: object
+                properties:
+                  configName:
+                    $ref: "config-schema.yaml#/components/schemas/ConfigName"
+                  versions:
+                    type: array
+                    items:
+                      $ref: "config-schema.yaml#/components/schemas/ConfigurationVersion"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+    delete:
+      tags:
+        - "vECU Config"
+      summary: "Delete a configuration"
+      description: |
+
+        **Role Requirements:** Only `admin` and `projectmanager` can publish vECU configurations.
+      security:
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+          description: "The name of the configuration"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                versionsToDelete:
+                  type: array
+                  items:
+                    $ref: "config-schema.yaml#/components/schemas/Version"
+                  description: "The versions to delete, if not specified, all versions will be deleted"
+        required: false
+      responses:
+        "207":
+          description: "Multi-Status"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "config-schema.yaml#/components/schemas/DeleteConfigResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/vm-config:
+    get:
+      tags:
+        - "Vm Config"
+      summary: "List VM configurations"
+      description: |
+
+        Retrieves all stored VM configuration templates with their version history.
+
+        **Role Requirements:** All roles can view VM configurations.
+      security:
+        - user: []
+        - admin: []
+        - projectmanager: []
+      responses:
+        "200":
+          description: "OK: List of all VM configurations with version history"
+          content:
+            application/json:
+              schema:
+                $ref: "vm-schema.yaml#/components/schemas/ListVMConfigResponse"
+              example:
+                - configName: "ubuntu-20-04-base"
+                  imageId: "ami-0a1ee2fb28fe05df3"
+                  instanceType: "t3.large"
+                  tags:
+                    environment: "dev"
+                  versions:
+                    - "1"
+                    - "2"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/vm-config/{configName}:
+    post:
+      tags:
+        - "Vm Config"
+      summary: "Create a VM configuration"
+      description: |
+
+        Creates a new VM configuration version and deploys the corresponding AWS Launch Template and Security Group.
+        Requires imageId, instanceType, and blockDeviceMappings (EBS volumes). Optional ipPermissions for custom security rules.
+
+        ⚠️ **Important**: `imageId` (AMI ID) is region-specific. The example uses `ami-0f2169dfbff0b2e69` (Windows Server 2022 Base for eu-central-1).
+
+        **Role Requirements:** `admin` and `projectmanager` can create VM configurations
+      security:
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+          description: "Name of the VM configuration"
+        - name: version
+          in: query
+          required: true
+          schema:
+            $ref: "vm-schema.yaml#/components/schemas/VMConfigVersion"
+          description: "User-defined version identifier (e.g., v1.0.0, stable, release-1). Required - no auto-increment. 3-50 characters, alphanumeric with dots, hyphens, underscores."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "vm-schema.yaml#/components/schemas/VMConfigCreateRequest"
+            example:
+              imageId: "ami-0f2169dfbff0b2e69"
+              instanceType: "t3.large"
+              blockDeviceMappings:
+                - deviceName: "/dev/sda1"
+                  ebs:
+                    volumeSize: 70
+                    volumeType: "gp3"
+              ipPermissions:
+                - ipProtocol: "tcp"
+                  fromPort: 3389
+                  toPort: 3389
+                  ipRanges:
+                    - cidrIp: "10.0.0.0/8"
+                      description: "RDP access from internal network"
+      responses:
+        "201":
+          description: "Created: VM configuration saved and AWS Launch Template deployed successfully"
+          content:
+            application/json:
+              schema:
+                $ref: "vm-schema.yaml#/components/schemas/VmUploadConfigResponse"
+              example:
+                message: "Configuration uploaded successfully. AWS resource deployment and persistence in progress."
+                configuration:
+                  configName: "ubuntu-20-04-base"
+                  version:
+                    version: "1.0.0"
+                    description: "Initial VM config with t3.large instance"
+                    changes: ["t3.large EC2 instance", "50GB gp3 root volume", "RDP ingress from 10.0.0.0/8"]
+                    instanceType: "t3.large"
+                    releaseDate: "2026-03-03T13:24:09Z"
+                  quota: 10
+        "400":
+          description: "Bad Request: Validation failed or version already exists"
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    options:
+      tags:
+        - "Vm Config"
+      summary: "CORS preflight request for VM Config operations"
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+          description: "The name of the VM configuration"
+      responses:
+        "200":
+          description: "OK"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "204":
+          description: "No Content"
+          headers:
+            Access-Control-Allow-Origin:
+              content:
+                application/json:
+                  schema:
+                    $ref: "vecu-schema.yaml#/components/schemas/CORSResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    get:
+      tags:
+        - "Vm Config"
+      summary: "Get specific VM configuration"
+      description: |
+
+        Retrieves a structured VM configuration as JSON.
+
+        **Role Requirements:** Only `admin` and `projectmanager` can view VM configurations
+      security:
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+        - name: version
+          in: query
+          required: false
+          schema:
+            $ref: "vm-schema.yaml#/components/schemas/VMConfigVersion"
+          description: "Optional version number. If omitted, returns the latest version."
+      responses:
+        "200":
+          description: "OK - Returns the VM configuration as structured JSON"
+          content:
+            application/json:
+              schema:
+                $ref: "vm-schema.yaml#/components/schemas/VMConfiguration"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      tags:
+        - "Vm Config"
+      summary: "Update VM configuration (create new version)"
+      description: |
+
+        Updates existing VM configuration by creating a new version. Supports both JSON body and file upload.
+
+        **Supports two input methods:**
+        1. **JSON Body** - Post configuration data directly
+        2. **File Upload** - Upload JSON or YAML file
+
+        ⚠️ **Important**: `imageId` (AMI ID) is region-specific. The example uses `ami-0f2169dfbff0b2e69` (Windows Server 2022 Base for eu-central-1).
+        For other regions, retrieve the correct Windows AMI ID using AWS EC2 Console or AWS CLI.
+
+        **Role Requirements:** Only `admin` and `projectmanager` can update VM configurations
+      security:
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+        - name: version
+          in: query
+          required: true
+          schema:
+            $ref: "vm-schema.yaml#/components/schemas/VMConfigVersion"
+          description: "User-defined version identifier for new version (e.g., v2.0.0, stable-prod, release-2). 3-50 characters, alphanumeric with dots, hyphens, underscores."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "vm-schema.yaml#/components/schemas/VMConfigCreateRequest"
+            example:
+              imageId: "ami-0f2169dfbff0b2e69"
+              instanceType: "t3.large"
+              blockDeviceMappings:
+                - deviceName: "/dev/sda1"
+                  ebs:
+                    volumeSize: 70
+                    volumeType: "gp3"
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: "JSON or YAML file containing updated VM configuration"
+      responses:
+        "200":
+          description: "OK: VM configuration updated successfully with new version info"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                properties:
+                  configName:
+                    description: Name of the configuration
+                    maxLength: 60
+                    pattern: "^[a-z0-9-_]+$"
+                    title: ConfigName
+                    type: string
+                  versions:
+                    items:
+                      type: object
+                      properties:
+                        version:
+                          $ref: "vm-schema.yaml#/components/schemas/VMConfigVersion"
+                        description:
+                          type: string
+                        releaseDate:
+                          type: string
+                          format: date-time
+                    type: array
+                type: object
+              example:
+                configName: "ubuntu-20-04-base"
+                versions:
+                  - version: "2"
+                    description: "Updated configuration"
+                    releaseDate: "2025-02-01T12:00:00Z"
+        "400":
+          description: "Bad Request - Configuration validation failed"
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: "Conflict: Version already exists for this configuration"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/ErrorResponse"
+              example:
+                errorcode: null
+                message: "Configuration 'ubuntu-20-04-base' with version '1.0.0' already exists"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags:
+        - "Vm Config"
+      summary: "Delete VM configuration versions"
+      description: |
+
+        Deletes specified versions of a VM configuration template.
+
+        **Behavior:**
+        - Single version deletion → 202 Accepted or 409 Conflict
+        - Multiple version deletion → 207 Multi-Status with per-version results (each 202 or 409)
+
+        **Role Requirements:** Only `admin` and `projectmanager` can delete VM configurations
+      security:
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                versionsToDelete:
+                  type: array
+                  items:
+                    $ref: "vm-schema.yaml#/components/schemas/VMConfigVersion"
+                  description: "List of specific versions to delete. If omitted or empty array, all versions will be deleted."
+                  example:
+                    - "v1.0.0"
+                    - "stable-prod"
+            example:
+              versionsToDelete:
+                - "v1.0.0"
+                - "v2.0.0"
+      responses:
+        "202":
+          description: "Accepted: Single version deletion enqueued (async operation)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  configName:
+                    type: string
+                  versions:
+                    type: array
+                    items:
+                      type: string
+                  status:
+                    type: string
+              example:
+                message: "Deletion enqueued for 1 version(s)"
+                configName: "ubuntu-20-04-base"
+                versions:
+                  - "1.0.0"
+                status: "PENDING"
+        "207":
+          # yamllint disable-line rules:line-length
+          description: "Multi-Status: Multiple version deletion completed with per-version results (202 Accepted or 409 Conflict for each). LaunchTemplate undeployed only if all versions successfully deleted"
+          content:
+            application/json:
+              schema:
+                $ref: "config-schema.yaml#/components/schemas/DeleteConfigResponse"
+              example:
+                configName: "ubuntu-20-04-base"
+                deletedVersions:
+                  - version: "1"
+                    message: "Deletion enqueued"
+                    statusCode: 202
+                  - version: "2"
+                    message: "In use by 1 VM(s)"
+                    statusCode: 409
+        "409":
+          description: "Conflict: Single version is in use and cannot be deleted (no force flag). Config in use by running VM instances"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/ErrorResponse"
+              example:
+                errorcode: null
+                message: "Configuration 'ubuntu-20-04-base' is still in use by 1 VM(s). Please delete the following VM instances first: i-0be27f185e1cab7cf"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/vm-config/{configName}/{version}:
+    delete:
+      tags:
+        - "Vm Config"
+      summary: "Delete a specific VM configuration version"
+      description: |
+
+        Deletes a specific version of a VM configuration template (async operation).
+
+        **Behavior:**
+        - If version not in use → 202 Accepted (enqueued for async deletion)
+        - If version in use → 409 Conflict (unless force=true)
+        - If force=true → 202 Accepted (bypasses in-use check, async deletion)
+
+        **Role Requirements:** Only `admin` and `projectmanager` can delete VM configurations
+      security:
+        - admin: []
+        - projectmanager: []
+      parameters:
+        - name: configName
+          in: path
+          required: true
+          schema:
+            $ref: "config-schema.yaml#/components/schemas/ConfigName"
+          description: "The name of the VM configuration"
+          example: "ubuntu-20-04-base"
+        - name: version
+          in: path
+          required: true
+          schema:
+            $ref: "vm-schema.yaml#/components/schemas/VMConfigVersion"
+          description: "User-defined version identifier to delete (e.g., v1.0.0, stable, release-1). 3-50 characters."
+          example: "1"
+        - name: force
+          in: query
+          required: false
+          schema:
+            type: boolean
+          description: "Force deletion even if in use. Bypasses in-use check and proceeds with async deletion. Use with caution."
+          example: true
+      responses:
+        "202":
+          description: "Accepted: VM configuration version deletion enqueued (async operation)"
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  configName:
+                    type: string
+                  version:
+                    type: string
+                  status:
+                    type: string
+              example:
+                message: "Deletion enqueued for ubuntu-20-04-base version 1"
+                configName: "ubuntu-20-04-base"
+                version: "1"
+                status: "PENDING"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: "Conflict: Version is in use and cannot be deleted without force=true flag. Config is currently used by running VM instances."
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "vecu-schema.yaml#/components/schemas/ErrorResponse"
+              example:
+                errorcode: null
+                message: "Configuration 'ubuntu-20-04-base' version '1' is still in use by 1 VM(s). Please delete the following VM instances first: i-0be27f185e1cab7cf"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/vm-config/resources:
+    get:
+      tags:
+        - "Vm Config"
+      summary: "Get available AWS resources for VM configurations"
+      description: |
+
+        Retrieves available AWS resources (AMIs, instance types, EBS volume types) for VM configuration.
+
+        **Role Requirements:** Only `admin` and `projectmanager` can view available resources
+      security:
+        - admin: []
+        - projectmanager: []
+      responses:
+        "200":
+          description: "OK - Returns available AWS resources and constraints for VM configuration creation"
+          content:
+            application/json:
+              schema:
+                $ref: "vm-schema.yaml#/components/schemas/ListVMConfigResourcesResponse"
+              example:
+                images:
+                  - id: "ami-0a1ee2fb28fe05df3"
+                    name: "ubuntu-20-04-base"
+                    description: "Ubuntu 20.04 LTS"
+                instanceTypes:
+                  - id: "t3.large"
+                    description: "2 vCPU, 8 GiB RAM"
+                ebsVolumeTypes:
+                  - id: "gp3"
+                    description: "General Purpose SSD"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  securitySchemes:
+    # Security schemes define different access levels for API endpoints.
+    # The 'default' scheme is for all authenticated users without a specific role.
+    #
+    # ROLE STRUCTURE:
+    #   - 'projectmanager': Can manage projects and configurations
+    #   - 'admin': Full administrative access within project scope
+    #   - 'user': Standard user access (consistent across old and new schema)
+    #
+    # User roles are determined by their groups in Keycloak.
+    # Endpoints without a security scheme are public, require no authentication, and provide no user information.
+    #
+    # TRANSITION PHASE: Both role sets are active. Endpoints may accept either.
+
+    # LEGACY roles (maintained for backwards compatibility)
+    default:
+      type: "apiKey"
+      name: "Authorization"
+      in: "header"
+      description: "default access level, if no role specified."
+    # New role structure
+    # yamllint disable rules:line-length
+    projectmanager:
+      type: "apiKey"
+      name: "Authorization"
+      in: "header"
+      description: |
+        Project manager role with full project-level access including quota and user management.
+        See [definition](https://jenkins-lake-mueritz.cmo.aws.automotive.cloud/job/vSDV%20Composer/job/vsdv-composer-doc/job/main/Documentation_20internal/internal/glob-glossary.html#term-Project-Manager-Role)
+    admin:
+      type: "apiKey"
+      name: "Authorization"
+      in: "header"
+      description: |
+        Project administrator role with configuration and resource management capabilities.
+        See [definition](https://jenkins-lake-mueritz.cmo.aws.automotive.cloud/job/vSDV%20Composer/job/vsdv-composer-doc/job/main/Documentation_20internal/internal/glob-glossary.html#term-Project-Admin-Role)
+    user:
+      type: "apiKey"
+      name: "Authorization"
+      in: "header"
+      description: |
+        Project user role with standard access to project resources.
+        See [definition](https://jenkins-lake-mueritz.cmo.aws.automotive.cloud/job/vSDV%20Composer/job/vsdv-composer-doc/job/main/Documentation_20internal/internal/glob-glossary.html#term-User-Role)
+    # yamllint enable rules:line-length
+
+  responses:
+    BadRequest:
+      description: "Bad Request"
+      headers:
+        Access-Control-Allow-Origin:
+          schema:
+            type: "string"
+      content:
+        application/json:
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/ErrorResponse"
+    Conflict:
+      description: "Conflict"
+      headers:
+        Access-Control-Allow-Origin:
+          schema:
+            type: "string"
+      content:
+        application/json:
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/ErrorResponse"
+    InternalError:
+      description: "Backend Internal Error"
+      headers:
+        Access-Control-Allow-Origin:
+          schema:
+            type: "string"
+      content:
+        application/json:
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/ErrorResponse"
+    NotFound:
+      description: "Not Found"
+      headers:
+        Access-Control-Allow-Origin:
+          schema:
+            type: "string"
+      content:
+        application/json:
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: "Unauthorized"
+      headers:
+        Access-Control-Allow-Origin:
+          schema:
+            type: "string"
+      content:
+        application/json:
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: "Forbidden"
+      headers:
+        Access-Control-Allow-Origin:
+          schema:
+            type: "string"
+      content:
+        application/json:
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/ErrorResponse"
+    UnprocessableEntity:
+      description: "Unprocessable Entity - Request validation failed"
+      headers:
+        Access-Control-Allow-Origin:
+          schema:
+            type: "string"
+      content:
+        application/json:
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/ErrorResponse"
+    HealthCheck:
+      description: "Health check response"
+      headers:
+        Access-Control-Allow-Origin:
+          schema:
+            type: "string"
+      content:
+        application/json:
+          schema:
+            $ref: "vecu-schema.yaml#/components/schemas/HealthCheckResponse"
